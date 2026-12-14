@@ -127,3 +127,50 @@
 - **Decision & justification:** The student chose to show the time of the last successful refresh in the UI so the user can tell how old the displayed weather is. The existing `weather.fetchedAt` provides that timestamp.
 - **Concepts explained:** A failed refresh does not produce a new successful weather timestamp.
 - **TODO:** Implement the list in slices, then decide which reducer transitions and user-visible behaviors to test.
+
+## 2026-12-14 — Feature 6 review
+
+- **Did:** Verified that search and per-item refresh already run through `useEffect` and transition from `loading` to `success` or `error`. Both effects abort on cleanup and check the signal before updating state. All 7 existing tests passed.
+- **Concepts explained:** Cleanup cancels the request. Checking the signal before applying a result also handles late responses from a fetch mock that ignores cancellation.
+- **TODO:** If extending test coverage, check the search signal on unmount and count requests after repeated actions during loading.
+- **Skills used:** /review
+
+## 2026-12-14 — Error Boundary scope
+
+- **Did:** Checked the app entry point and identified where an Error Boundary could be mounted.
+- **Options considered:** Wrap the entire `App` or wrap an individual part of the dashboard. Consider which controls remain usable if a child throws. Reading: `docs/README.md`, Error Boundary design.
+- **Decision & justification:** The student proposed wrapping `App`. Their reason for choosing that scope is pending.
+- **Concepts explained:** `getDerivedStateFromError` switches rendering to the fallback, while `componentDidCatch` handles logging. The demo button can trigger an error in the next render of a child.
+- **TODO:** Confirm the reason for the boundary scope, then decide what the fallback displays and how users recover.
+
+## 2026-12-14 — One Error Boundary around App
+
+- **Did:** Recorded the scope of the boundary. The app code is unchanged.
+- **Options considered:** A single boundary around `App` or a boundary around a dashboard section. Compared whether search would remain usable if a saved row throws during render. Reading: `docs/README.md`, Error Boundary design.
+- **Decision & justification:** The student confirmed «давай сделаем 1 обертку на все приложение». The reason for choosing this scope is pending.
+- **Concepts explained:** Failed weather requests are handled inside their effects and already have their own error UI. The Error Boundary can replace the dashboard if a descendant throws while rendering.
+- **TODO:** Record the reason for covering all of `App` and decide what the fallback shows and how the user returns to the dashboard.
+
+## 2026-12-14 — Reason for wrapping App
+
+- **Did:** Recorded the student's reason for using a single Error Boundary around `App`.
+- **Options considered:** A boundary around `App` or around a dashboard section. Compared the scope of errors covered and what the fallback replaces. Reading: `docs/README.md`, Error Boundary design.
+- **Decision & justification:** Wrap `App`. In the student's words, «Выбрал App чтобы отлавливать оишбки по всенму приложению».
+- **Concepts explained:** If the underlying render error persists, resetting the boundary can show the fallback again.
+- **TODO:** Choose the fallback message and whether to offer a manual recovery action.
+
+## 2026-12-14 — Manual recovery from the fallback
+
+- **Did:** Recorded that the fallback should show a message and a manual recovery action.
+- **Options considered:** Show a message alone or include a manual retry. Considered what happens if the render error persists. Reading: `docs/README.md`, Error Boundary design.
+- **Decision & justification:** The student chose «сообщение с ручной попыткой восстановления». They noted that another attempt returns to the fallback if the error persists.
+- **Concepts explained:** With manual recovery, each new attempt starts when the user chooses to retry.
+- **TODO:** Choose whether the button resets the boundary or reloads the page. Decide what the fallback displays and what goes into the error log.
+
+## 2026-12-14 — Reset the boundary on retry
+
+- **Did:** Recorded what the fallback button should do.
+- **Options considered:** Reset the Error Boundary or reload the page. Considered what happens to the mounted app and which data returns from local storage. Reading: `docs/README.md`, Error Boundary design.
+- **Decision & justification:** The student chose to reset the Error Boundary so React remounts `App` in the same tab. Their reason for choosing a reset over a reload is pending.
+- **Concepts explained:** Resetting the boundary makes React render its children again. If a child throws again, the boundary returns to the fallback.
+- **TODO:** Sketch the boundary state and render paths, then decide what to log and how to demonstrate the render error.
