@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { Dispatch, SubmitEvent } from 'react';
+import {
+  restoreSavedLocations,
+  SAVED_LOCATIONS_KEY,
+  savedLocationsReducer,
+  type SavedLocation,
+  type SavedLocationAction,
+} from './savedLocations';
+import { useLocalStorage } from './useLocalStorage';
 import {
   CityNotFoundError,
   fetchWeather,
+  fetchWeatherAt,
   formatTemperature,
   type SearchQuery,
   type Units,
@@ -134,7 +143,100 @@ function WeatherResults({ search, isSaved, onSave }: WeatherResultsProps) {
   );
 }
 
-function SavedLocations({ locations }: { locations: WeatherResult[] }) {
+interface SavedLocationProps {
+  location: SavedLocation;
+  dispatch: Dispatch<SavedLocationAction>;
+}
+
+const updatedAtFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+});
+
+function SavedWeather({ units, weather }: Pick<WeatherResult, 'units' | 'weather'>) {
+  const updatedAt = new Date(weather.fetchedAt);
+  return (
+    <>
+      <p>{formatTemperature({ units, weather })}</p>
+      <p>
+        Last updated{' '}
+        <time dateTime={updatedAt.toISOString()}>{updatedAtFormat.format(updatedAt)}</time>
+      </p>
+    </>
+  );
+}
+
+function SavedLocationActions({ location, dispatch }: SavedLocationProps) {
+  const { id, name, units, status } = location;
+  const unitLabel = units === 'metric' ? '°C' : '°F';
+  return (
+    <div className="saved-location-actions">
+      <button
+        type="button"
+        aria-label={`Refresh ${name} (${unitLabel})`}
+        disabled={status === 'loading'}
+        onClick={() => dispatch({ type: 'refreshStarted', id })}
+      >
+        Refresh
+      </button>
+      <button
+        type="button"
+        aria-label={`Remove ${name} (${unitLabel})`}
+        onClick={() => dispatch({ type: 'remove', id })}
+      >
+        Remove
+      </button>
+    </div>
+  );
+}
+
+function SavedLocationRow({ location, dispatch }: SavedLocationProps) {
+  const { id, name, latitude, longitude, units, status, weather, error } = location;
+  const isLoading = status === 'loading';
+
+  useEffect(() => {
+    if (!isLoading) return;
+
+    const controller = new AbortController();
+    void fetchWeatherAt({ latitude, longitude, units }, controller.signal).then(
+      (updatedWeather) => {
+        if (!controller.signal.aborted) {
+          dispatch({ type: 'refreshSucceeded', id, weather: updatedWeather });
+        }
+      },
+      () => {
+        if (!controller.signal.aborted) {
+          dispatch({
+            type: 'refreshFailed',
+            id,
+            message: 'Could not refresh the weather. Please try again.',
+          });
+        }
+      },
+    );
+
+    return () => controller.abort();
+  }, [dispatch, id, isLoading, latitude, longitude, units]);
+
+  return (
+    <li>
+      <div>
+        <strong>{name}</strong>
+        {weather !== undefined && <SavedWeather units={units} weather={weather} />}
+        {isLoading && <output>Refreshing weather…</output>}
+        {status === 'error' && <p role="alert">{error}</p>}
+      </div>
+      <SavedLocationActions location={location} dispatch={dispatch} />
+    </li>
+  );
+}
+
+interface SavedLocationsProps {
+  locations: SavedLocation[];
+  dispatch: Dispatch<SavedLocationAction>;
+}
+
+function SavedLocations({ locations, dispatch }: SavedLocationsProps) {
   if (locations.length === 0) return null;
 
   return (
@@ -142,10 +244,7 @@ function SavedLocations({ locations }: { locations: WeatherResult[] }) {
       <h2 id="saved-heading">Saved locations</h2>
       <ul className="saved-locations">
         {locations.map((location) => (
-          <li key={location.id}>
-            <span>{location.name}</span>
-            <span>{formatTemperature(location)}</span>
-          </li>
+          <SavedLocationRow key={location.id} location={location} dispatch={dispatch} />
         ))}
       </ul>
     </section>
@@ -155,7 +254,12 @@ function SavedLocations({ locations }: { locations: WeatherResult[] }) {
 export function App() {
   const [city, setCity] = useState('');
   const [units, setUnits] = useState<Units>('metric');
-  const [savedLocations, setSavedLocations] = useState<WeatherResult[]>([]);
+  const [savedLocations, dispatchSavedLocation] = useLocalStorage(
+    SAVED_LOCATIONS_KEY,
+    savedLocationsReducer,
+    [],
+    restoreSavedLocations,
+  );
   const { search, submitSearch } = useWeatherSearch();
   const isSaved =
     search.status === 'success' && savedLocations.some(({ id }) => id === search.result.id);
@@ -179,9 +283,9 @@ export function App() {
       <WeatherResults
         search={search}
         isSaved={isSaved}
-        onSave={(result) => setSavedLocations((locations) => [...locations, result])}
+        onSave={(result) => dispatchSavedLocation({ type: 'add', result })}
       />
-      <SavedLocations locations={savedLocations} />
+      <SavedLocations locations={savedLocations} dispatch={dispatchSavedLocation} />
     </main>
   );
 }

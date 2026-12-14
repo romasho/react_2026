@@ -75,11 +75,19 @@ export async function fetchWeather(
   signal: AbortSignal,
 ): Promise<WeatherResult> {
   const { id, ...location } = await findLocation(city, signal);
+  const weather = await fetchWeatherAt({ ...location, units }, signal);
+  return { ...location, id: `${id}-${units}`, units, status: 'success', weather };
+}
+
+export async function fetchWeatherAt(
+  { latitude, longitude, units }: Pick<WeatherResult, 'latitude' | 'longitude' | 'units'>,
+  signal: AbortSignal,
+): Promise<WeatherResult['weather']> {
   const forecast = await fetchJson(
     'https://api.open-meteo.com/v1/forecast',
     new URLSearchParams({
-      latitude: String(location.latitude),
-      longitude: String(location.longitude),
+      latitude: String(latitude),
+      longitude: String(longitude),
       current: 'temperature_2m,weather_code',
       temperature_unit: units === 'metric' ? 'celsius' : 'fahrenheit',
     }),
@@ -96,19 +104,16 @@ export async function fetchWeather(
 
   const temperature = current.temperature_2m;
   return {
-    ...location,
-    id: `${id}-${units}`,
-    units,
-    status: 'success',
-    weather: {
-      tempC: units === 'metric' ? temperature : ((temperature - 32) * 5) / 9,
-      code: current.weather_code,
-      fetchedAt: Date.now(),
-    },
+    tempC: units === 'metric' ? temperature : ((temperature - 32) * 5) / 9,
+    code: current.weather_code,
+    fetchedAt: Date.now(),
   };
 }
 
-export function formatTemperature({ units, weather }: WeatherResult): string {
+export function formatTemperature({
+  units,
+  weather,
+}: Pick<WeatherResult, 'units' | 'weather'>): string {
   const temperature = units === 'metric' ? weather.tempC : (weather.tempC * 9) / 5 + 32;
   const formatted = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
     temperature,
