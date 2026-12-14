@@ -39,3 +39,91 @@
 - **Did:** Implemented the search form, current weather results, loading and error messages, and saving a result with its search units for the current session.
 - **Decision & justification:** student used Open-Meteo because it provides geocoding and current weather without requiring an API key. The controlled values live in `App`, as previously chosen by the student.
 - **Implementation:** The request uses the submitted city and units. The search effect cancels outstanding work during cleanup. Mocked tests cover loading, saving the submitted units, and search failures.
+
+## 2026-12-14 — State for saved locations
+
+- **Did:** Recorded the state management choice for the saved-locations collection.
+- **Options considered:** `useState` with pure update functions or `useReducer` with actions. Considered where the add, remove, and refresh transitions live and how to test them without rendering React. Reading: `docs/hooks.md`, Basic Hooks and Advanced Hooks.
+- **Decision & justification:** The student chose `useReducer`: «мы заранее сможем создать функции для добавить удаление и обновление отдельных городов, и добавления новых».
+- **Concepts explained:** With `useReducer`, handlers dispatch actions and a pure reducer computes the next state.
+- **TODO:** Sketch what data each action needs. Discuss where the refresh effect lives, how it handles stale responses, and what to test.
+
+## 2026-12-14 — Identifying a saved location to remove
+
+- **Did:** Recorded the identifier for the remove action.
+- **Options considered:** Match by city name or by the existing `id`. Considered two saved entries for the same city in different units. Reading: `src/weather.ts` and the `SavedLocation` shape in `docs/TASK.md`.
+- **Decision & justification:** The student chose `id`: «а тогда удаляем по id», after discussing how entries can share a name and have different IDs.
+- **Concepts explained:** The existing ID combines the city identifier and the units, so it identifies one saved entry.
+- **TODO:** Specify what the add and refresh actions receive and what happens if a refresh finishes after removal.
+
+## 2026-12-14 — Repeat refresh clicks
+
+- **Did:** Recorded the behavior of the refresh button during a request.
+- **Options considered:** Considered repeat clicks for the same ID and simultaneous refreshes for different cities. Reading: `docs/hooks.md`, Basic Hooks → Using the Effect Hook.
+- **Decision & justification:** While a city is refreshing, its button is disabled. The student described `isFetching` as a flag «которое блокирует повторное нажатие».
+- **Concepts explained:** A location ID can stay the same between refreshes, so an effect also needs a value that signals when to start a request.
+- **TODO:** Decide whether to derive the button flag from the saved item's status or store it separately, and finalize where the effect lives.
+
+## 2026-12-14 — Refresh button state
+
+- **Did:** Recorded the student's choice for the `isFetching` flag.
+- **Options considered:** Derive `isFetching` from the saved item's `status` or store it separately. Considered how success and failure re-enable the button.
+- **Decision & justification:** The student chose «хранить отдельным флагом». Justification pending.
+- **Concepts explained:** Discussed the button's behavior during a refresh and after success or failure.
+- **TODO:** Record why the flag needs separate state and how it stays in sync with the item's status. Decide where the refresh effect lives.
+
+## 2026-12-14 — Resetting the refresh flag
+
+- **Did:** Recorded where the student plans to clear `isFetching`.
+- **Options considered:** Considered resetting the flag after both success and failure.
+- **Decision & justification:** The student chose `finally` as the shared completion path for clearing the flag.
+- **Concepts explained:** `finally` runs when the request settles, including after an aborted request rejects. Effect cleanup initiates cancellation.
+- **TODO:** Decide how to ignore completion after cancellation and explain what separate flag state represents beyond `status`.
+
+## 2026-12-14 — Deriving refresh button state from status
+
+- **Did:** Recorded the student's revised decision for the refresh button.
+- **Options considered:** Store a separate `isFetching` flag or derive the button state from `status === 'loading'`. Considered how immutable reducer updates trigger rendering and how separate values could diverge after success or failure.
+- **Decision & justification:** Use `status` as the single stored value and derive the button state from it. In the student's words, «2 состояние избыточно, можно использовать одно».
+- **Concepts explained:** A reducer update that returns new state lets React render the updated item. The button state can be computed during rendering, so clearing a separate flag in `finally` is unnecessary.
+- **TODO:** Decide where the refresh effect lives and how it ignores stale responses. Sketch reducer actions and tests.
+
+## 2026-12-14 — Effect for refreshing a saved location
+
+- **Did:** Recorded that each saved-location row owns its refresh effect.
+- **Options considered:** A row-level effect or an effect in the parent list. Considered simultaneous requests and removing one row while the other request continues. Reading: `docs/hooks.md`, Basic Hooks → Using the Effect Hook.
+- **Decision & justification:** The student chose an effect inside each list item and identified `id` as the way to distinguish rows and associate a refresh with its item.
+- **Concepts explained:** Each effect run owns its own `AbortController`. Removing a row keyed by `id` unmounts it and runs its cleanup. The request starts when the row enters `loading`.
+- **TODO:** Sketch what data the refresh actions carry and how the effect ignores an aborted response.
+
+## 2026-12-14 — Loading feedback for a saved location
+
+- **Did:** Recorded what the user sees when refreshing one saved location.
+- **Options considered:** Followed a refresh for Minsk while Brest is also displayed, and considered what each row should show.
+- **Decision & justification:** The student described per-item loading: «лоадер какой-то должен появится, вторая строка остается неизменной». Only the selected row shows loading feedback.
+- **Concepts explained:** The start action identifies the selected row by `id` and changes its state.
+- **TODO:** Describe what the selected row displays after success and failure, then use those behaviors to outline tests.
+
+## 2026-12-14 — Successful refresh action
+
+- **Did:** Recorded what the successful refresh action carries.
+- **Options considered:** Compared passing only the saved location's `id` with passing the `id` and the new weather data. Reading: `SavedLocation` in `docs/TASK.md`.
+- **Decision & justification:** Pass the saved location's `id` and the `weather` object. The `id` identifies the entry, and `weather` supplies the new result to display.
+- **Concepts explained:** The action identifies both the entry to update and the data that changes.
+- **TODO:** Decide what the failure action carries and what to do with the previously cached weather.
+
+## 2026-12-14 — Failed refresh action
+
+- **Did:** Recorded what the failed refresh action carries.
+- **Options considered:** Followed a failed refresh for one row and considered what data the row needs to display the failure. Reading: `SavedLocation` in `docs/TASK.md`.
+- **Decision & justification:** Pass the saved location's `id` and an error message. The `id` identifies the entry, and the message explains the failure to the user.
+- **Concepts explained:** The affected entry transitions to `error`, ending its loading state.
+- **TODO:** Decide whether to display the previous weather alongside the error and outline the tests for refresh behavior.
+
+## 2026-12-14 — Displaying when saved weather was updated
+
+- **Did:** Recorded the student's decision to display when weather was last updated successfully.
+- **Options considered:** Keep the cached temperature with a freshness indicator or show only the error after a failed refresh. Reading: `weather.fetchedAt` in `SavedLocation` in `docs/TASK.md`.
+- **Decision & justification:** The student chose to show the time of the last successful refresh in the UI so the user can tell how old the displayed weather is. The existing `weather.fetchedAt` provides that timestamp.
+- **Concepts explained:** A failed refresh does not produce a new successful weather timestamp.
+- **TODO:** Implement the list in slices, then decide which reducer transitions and user-visible behaviors to test.
