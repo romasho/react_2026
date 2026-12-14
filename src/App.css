@@ -1,0 +1,153 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #17243b;
+  background: #edf2f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.dashboard {
+  width: min(100% - 2rem, 46rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 8vw, 5rem);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.search-form,
+.panel {
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #d5deeb;
+  border-radius: 0.875rem;
+  background: white;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.city-field {
+  flex: 1 1 12rem;
+}
+
+label {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #7487a1;
+  color: inherit;
+  background: white;
+}
+
+button {
+  border: 1px solid transparent;
+  background: #153e75;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #e2ebf5;
+  color: #31455e;
+  cursor: default;
+}
+
+:is(input, select, button):focus-visible {
+  outline: 2px solid #1460b5;
+  outline-offset: 3px;
+}
+
+.panel {
+  margin-top: 1rem;
+}
+
+.test-error-button {
+  margin-top: 1rem;
+}
+
+.panel p,
+.panel output:not(:empty) {
+  margin-block: 0.75rem 0;
+}
+
+.panel output,
+.panel .temperature {
+  display: block;
+}
+
+.panel button {
+  margin-top: 1rem;
+}
+
+.panel [role='alert'] {
+  color: #972b24;
+}
+
+.result-city {
+  font-weight: 600;
+}
+
+.temperature {
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.saved-locations {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.saved-locations li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid #d5deeb;
+}
+
+.saved-location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.saved-location-actions button {
+  margin-top: 0;
+}
