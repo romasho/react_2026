@@ -254,6 +254,7 @@ function SavedLocations({ locations, dispatch }: SavedLocationsProps) {
 export function App() {
   const [city, setCity] = useState('');
   const [units, setUnits] = useState<Units>('metric');
+  const [shouldThrow, setShouldThrow] = useState(false);
   const [savedLocations, dispatchSavedLocation] = useLocalStorage(
     SAVED_LOCATIONS_KEY,
     savedLocationsReducer,
@@ -267,6 +268,10 @@ export function App() {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     submitSearch(city, units);
+  }
+
+  if (shouldThrow) {
+    throw new Error('Test error from the Weather Dashboard');
   }
 
   return (
@@ -286,6 +291,9 @@ export function App() {
         onSave={(result) => dispatchSavedLocation({ type: 'add', result })}
       />
       <SavedLocations locations={savedLocations} dispatch={dispatchSavedLocation} />
+      <button className="test-error-button" type="button" onClick={() => setShouldThrow(true)}>
+        Trigger test error
+      </button>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
+import { ErrorBoundary } from './ErrorBoundary';
 import { SAVED_LOCATIONS_KEY } from './savedLocations';
 
 // Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
@@ -22,6 +23,27 @@ function forecastAt(temperature: number) {
 it('renders the starting heading', () => {
   render(<App />);
   expect(screen.getByRole('heading', { name: /weather dashboard/iu })).toBeInTheDocument();
+});
+
+it('replaces the dashboard with a reload action and logs the test error', async () => {
+  const user = userEvent.setup();
+  const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Trigger test error' }));
+
+  expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Weather Dashboard' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reload page' })).toBeEnabled();
+  expect(logError).toHaveBeenCalledWith(
+    'Weather Dashboard crashed',
+    expect.objectContaining({ message: 'Test error from the Weather Dashboard' }),
+    expect.any(String),
+  );
 });
 
 it('saves each unit selection and removes only the selected entry', async () => {
