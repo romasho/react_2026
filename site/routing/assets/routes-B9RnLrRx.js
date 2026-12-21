@@ -1,0 +1,1 @@
+import{i as e,r as t}from"./index-DIlmKdt0.js";var n=e();function r(){let e=t();return(0,n.jsxs)(`main`,{children:[(0,n.jsx)(`p`,{role:`alert`,children:`Could not load characters.`}),(0,n.jsx)(`button`,{onClick:()=>void e.invalidate(),children:`Retry`})]})}export{r as errorComponent};

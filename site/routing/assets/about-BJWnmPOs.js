@@ -1,0 +1,1 @@
+import{i as e}from"./index-DIlmKdt0.js";var t=e();function n(){return(0,t.jsx)(`main`,{children:(0,t.jsx)(`h1`,{children:`About`})})}export{n as component};
