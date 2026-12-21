@@ -31,12 +31,20 @@ function setup(
   vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal('fetch', fetcher);
   const history = createMemoryHistory({ initialEntries: [path] });
-  const router = createRouter({ routeTree, history });
+  const router = createRouter({ routeTree, history, notFoundMode: 'root' });
   render(<RouterProvider router={router} />);
   return { router, history, fetcher, user: userEvent.setup() };
 }
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it('shows a 404 for an unknown path and links back home', async () => {
+  const { user, history } = setup('/unknown/path');
+  expect(await screen.findByRole('heading', { name: '404 — Page not found' })).toBeVisible();
+  await user.click(screen.getByRole('link', { name: 'Back to home' }));
+  await screen.findByRole('searchbox');
+  expect(history.location.pathname).toBe('/');
 });
 
 it.each([0, -1, 'abc', 1.5])('defaults invalid page %s to one', (page) => {
