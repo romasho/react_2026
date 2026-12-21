@@ -103,3 +103,63 @@ it('ignores a late response after navigation', async () => {
   });
   expect(screen.queryByText('Rick 1')).toBeNull();
 });
+
+it('keeps the list visible while loading details and aborts on close', async () => {
+  let signal: AbortSignal | undefined;
+  const { user, history } = setup(
+    '/?page=2',
+    vi.fn((url: URL, init?: RequestInit) => {
+      if (url instanceof URL) return Promise.resolve(response('2'));
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((_, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      });
+    }),
+  );
+  await user.click(await screen.findByText('Rick 2'));
+  await screen.findByText('Loading character…');
+  expect(screen.getByText('Rick 2')).toBeVisible();
+  expect(history.location.href).toBe('/1?page=2');
+  await user.click(screen.getByText('Close details'));
+  expect(signal?.aborted).toBe(true);
+  expect(history.location.href).toBe('/?page=2');
+});
+
+it.each([
+  ['/abc', 'Invalid character ID.', 1],
+  ['/999', 'Character not found.', 2],
+] as const)('keeps the list visible at %s without retry', async (path, message, calls) => {
+  const fetcher = vi
+    .fn<(url: URL) => Promise<Response>>()
+    .mockResolvedValueOnce(response('1'))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  setup(path, fetcher);
+  expect(await screen.findByText(message)).toBeVisible();
+  expect(await screen.findByText('Rick 1')).toBeVisible();
+  expect(screen.queryByText('Retry')).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(calls);
+});
+
+it('retries failed details without reloading the list', async () => {
+  const list = await response('1').json();
+  const fetcher = vi
+    .fn<(url: URL) => Promise<Response>>()
+    .mockResolvedValueOnce(Response.json(list))
+    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...list.results[0],
+        type: '',
+        origin: { name: 'Mars' },
+        episode: [],
+        created: '',
+      }),
+    );
+  const { user } = setup('/', fetcher);
+  await user.click(await screen.findByText('Rick 1'));
+  await screen.findByText('Server error. Could not load character.');
+  expect(screen.getByText('Rick 1')).toBeVisible();
+  await user.click(screen.getByText('Retry'));
+  await screen.findByText('Origin: Mars');
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});

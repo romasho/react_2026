@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { getCharacters, validateSearch } from '../characters';
 import { CharactersPage } from '../App';
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute('/_characters')({
   validateSearch,
   loaderDeps: ({ search: { page = 1, search } }) => ({ page, search }),
   loader: ({ deps, abortController }) => getCharacters(deps, abortController.signal),
