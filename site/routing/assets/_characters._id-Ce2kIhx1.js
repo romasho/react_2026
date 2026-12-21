@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./useRouter-DE843Ovv.js";import{n,t as r}from"./index-ene7LuTS.js";var i=e();function a({error:e}){let a=t();return(0,i.jsx)(n,{error:e,onRetry:()=>void a.invalidate({filter:e=>e.routeId===r.id})})}export{a as errorComponent};
