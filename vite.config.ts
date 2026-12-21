@@ -14,11 +14,12 @@
  */
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react()],
   test: {
     globals: true,
     environment: 'jsdom',
@@ -28,7 +29,7 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      reporter: [['text', { skipFull: false }], 'html'],
       include: ['src/**/*.{js,jsx,ts,tsx}'],
       // Enforce the task's coverage bar (see TASK.md — statements >= 80%).
       thresholds: {

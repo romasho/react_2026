@@ -1,20 +1,43 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to build the
- * whole app here — read docs/TASK.md, plan the approach with your assistant, and
- * build it in small, understood steps. Replace this component as you go, and
- * record each decision in CHANGELOG.md.
- */
-export function App() {
+import { Link, Outlet } from '@tanstack/react-router';
+import type { CharactersRequest, CharactersResponse } from './characters';
+import { CharacterList } from './components/CharacterList';
+import { CharacterSearch } from './components/CharacterSearch';
+import { Pagination } from './components/Pagination';
+import './characters.css';
+
+interface Props extends CharactersRequest {
+  data: CharactersResponse;
+  onSearch: (value: string) => void;
+}
+
+export function CharactersPage({ data, page, search, onSearch }: Props) {
   return (
     <main>
-      <h1>Start here</h1>
-      <p>
-        Open <code>docs/TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>AGENTS.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+      <h1>Characters</h1>
+      <CharacterSearch search={search} onSearch={onSearch} />
+      <div className="characters-layout">
+        <div>
+          {data.results.length > 0 ? (
+            <>
+              <CharacterList characters={data.results} />
+              <Pagination page={page} pages={data.info.pages} search={search} />
+            </>
+          ) : (
+            <output>
+              No characters found.
+              {page > 1 && (
+                <>
+                  {' '}
+                  <Link to="/" search={{ page: 1, search }}>
+                    First page
+                  </Link>
+                </>
+              )}
+            </output>
+          )}
+        </div>
+        <Outlet />
+      </div>
     </main>
   );
 }
