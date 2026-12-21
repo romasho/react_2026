@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 
 test('navigation and browser history preserve the header', async ({ page }) => {
+  await page.route('https://rickandmortyapi.com/**', (route) =>
+    route.fulfill({ json: { info: { pages: 0 }, results: [] } }),
+  );
   await page.goto('/');
-  const home = page.getByRole('heading', { name: 'Start here' });
+  const home = page.getByRole('heading', { name: 'Characters' });
   const about = page.getByRole('heading', { name: 'About' });
   await expect(home).toBeVisible();
   const header = page.getByRole('banner');

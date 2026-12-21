@@ -1,0 +1,92 @@
+body {
+  margin: 0;
+  background: #f4f7f6;
+  color: #162e35;
+  font: 1rem/1.5 system-ui;
+}
+header {
+  background: #12333b;
+  padding: 1rem 5%;
+}
+header a {
+  color: white;
+  margin-right: 2rem;
+}
+header .active {
+  color: #a7f3d0;
+}
+main {
+  width: min(90%, 1160px);
+  margin: 2rem auto;
+}
+form,
+.pagination {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+input,
+button,
+.pagination a {
+  font: inherit;
+  border: 1px solid #b1c6c6;
+  background: white;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.5rem;
+  color: inherit;
+}
+input {
+  min-width: 0;
+}
+button:enabled,
+.pagination [aria-current] {
+  background: #07665a;
+  color: white;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+}
+.characters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 1.25rem;
+  padding: 0;
+  list-style: none;
+  margin: 2rem 0;
+}
+.characters li {
+  background: white;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 3px 14px #153e4012;
+  max-width: 360px;
+}
+.characters img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.characters div {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.characters h2,
+.characters p {
+  margin: 0;
+}
+.characters small {
+  display: block;
+  margin-top: 0.85rem;
+  color: #486664;
+}
+.pagination {
+  justify-content: center;
+  align-items: center;
+}
+.pagination a {
+  text-decoration: none;
+}
+.pagination a:hover {
+  text-decoration: underline;
+}
