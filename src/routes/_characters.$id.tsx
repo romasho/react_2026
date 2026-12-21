@@ -1,11 +1,17 @@
 import {
   createFileRoute,
-  Link,
   notFound,
   useRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
 import { getCharacterById, HttpError } from '../characters';
+
+import { CharacterDetails } from '../components/CharacterDetails';
+import {
+  CharacterPending,
+  CharacterError,
+  CharacterNotFound,
+} from '../components/CharacterDetailsStates';
 
 export const Route = createFileRoute('/_characters/$id')({
   params: {
@@ -29,67 +35,23 @@ export const Route = createFileRoute('/_characters/$id')({
   staleTime: 30000,
   pendingMs: 0,
   pendingMinMs: 0,
-  pendingComponent: () => (
-    <aside>
-      <output>Loading character…</output>
-      <CloseDetails />
-    </aside>
-  ),
-  errorComponent: CharacterError,
-  notFoundComponent: () => <DetailsMessage message="Character not found." />,
-  component: CharacterDetails,
+  pendingComponent: CharacterPending,
+  errorComponent: CharacterRouteError,
+  notFoundComponent: CharacterNotFound,
+  component: CharacterRoute,
 });
 
-function CloseDetails() {
-  return (
-    <Link to="/" search={true}>
-      Close details
-    </Link>
-  );
-}
-
-function DetailsMessage({ message }: { message: string }) {
-  return (
-    <aside>
-      <p role="alert">{message}</p>
-      <CloseDetails />
-    </aside>
-  );
-}
-
-function CharacterError({ error }: ErrorComponentProps) {
+function CharacterRouteError({ error }: ErrorComponentProps) {
   const router = useRouter();
   return (
-    <aside>
-      <p role="alert">
-        {error instanceof HttpError && error.status >= 500
-          ? 'Server error. Could not load character.'
-          : 'Could not load character.'}
-      </p>
-      <button
-        onClick={() => void router.invalidate({ filter: (match) => match.routeId === Route.id })}
-      >
-        Retry
-      </button>{' '}
-      <CloseDetails />
-    </aside>
+    <CharacterError
+      error={error}
+      onRetry={() => void router.invalidate({ filter: (match) => match.routeId === Route.id })}
+    />
   );
 }
 
-function CharacterDetails() {
+function CharacterRoute() {
   const character = Route.useLoaderData();
-  return (
-    <aside>
-      <CloseDetails />
-      <h2>{character.name}</h2>
-      <img src={character.image} alt="" width="200" height="200" />
-      <p>
-        {character.status} · {character.species} · {character.gender}
-      </p>
-      <p>Type: {character.type || 'Unknown'}</p>
-      <p>Origin: {character.origin.name}</p>
-      <p>Location: {character.location.name}</p>
-      <p>Episodes: {character.episode.length}</p>
-    </aside>
-  );
+  return <CharacterDetails character={character} />;
 }
