@@ -7,16 +7,20 @@ import {
 } from '@tanstack/react-router';
 import { getCharacterById, HttpError } from '../characters';
 
-class InvalidCharacterIdError extends Error {}
-
 export const Route = createFileRoute('/_characters/$id')({
+  params: {
+    parse: (params) => {
+      const id = Number(params.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== params.id) {
+        return false;
+      }
+      return { id };
+    },
+    stringify: ({ id }) => ({ id: String(id) }),
+  },
   loader: async ({ params, abortController }) => {
-    const id = Number(params.id);
-    if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== params.id) {
-      throw new InvalidCharacterIdError('Invalid character ID');
-    }
     try {
-      return await getCharacterById(id, abortController.signal);
+      return await getCharacterById(params.id, abortController.signal);
     } catch (error) {
       if (error instanceof HttpError && error.status === 404) throw notFound();
       throw error;
@@ -55,9 +59,6 @@ function DetailsMessage({ message }: { message: string }) {
 
 function CharacterError({ error }: ErrorComponentProps) {
   const router = useRouter();
-  if (error instanceof InvalidCharacterIdError) {
-    return <DetailsMessage message="Invalid character ID." />;
-  }
   return (
     <aside>
       <p role="alert">

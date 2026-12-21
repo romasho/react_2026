@@ -155,3 +155,15 @@
 **2026-12-21 — Проверка Feature 7, этап 1.** Тест RTL подтверждает общую страницу 404 для /unknown/path и возврат на главную. Сборка, линтинг, форматирование и 13 тестов Vitest прошли. Покрытие statements 94,23%. Для /abc пока ожидается Invalid character ID.
 
 - **Skills used:** /review
+
+## 2026-12-21 — Feature 7. Проверка ID при сопоставлении URL
+
+- **Did:** Выбрали этап проверки ID для маршрута /$id.
+- **Options considered:** notFound() с routeId в loader или params.parse при сопоставлении URL. Сравнили момент проверки по TanStack Router Path Params и Not Found Errors.
+- **Decision & justification:** Выбираю params.parse, потому что хочу отсеивать некорректные id ещё на этапе сопоставления URL, до запуска loader.
+- **Concepts explained:** Возврат false исключает маршрут из кандидатов. Ответ API 404 для допустимого ID обрабатывается отдельно.
+- **TODO:** Перенести проверку ID, обновить тест /abc и сохранить проверку отсутствующего персонажа.
+
+**2026-12-21 — Проверка Feature 7, этап 2.** Валидация перенесена в params.parse. RTL подтверждает общую 404 для /abc и /unknown/path, а для /999 при ответе API 404 сохраняется список. Сборка, линтинг, форматирование, 13 тестов Vitest и 3 сценария Playwright прошли. Покрытие statements 94,28%. Проверка 404 в Playwright остаётся в Feature 9.
+
+- **Skills used:** /review

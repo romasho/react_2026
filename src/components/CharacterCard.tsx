@@ -8,7 +8,7 @@ export function CharacterCard({ character }: { character: Character }) {
       <img src={image} alt="" width="300" height="300" loading="lazy" />
       <div>
         <h2>
-          <Link to="/$id" params={{ id: String(character.id) }} search={true}>
+          <Link to="/$id" params={{ id: character.id }} search={true}>
             {name}
           </Link>
         </h2>

@@ -133,19 +133,23 @@ it('keeps the list visible while loading details and aborts on close', async () 
   expect(history.location.href).toBe('/?page=2');
 });
 
-it.each([
-  ['/abc', 'Invalid character ID.', 1],
-  ['/999', 'Character not found.', 2],
-] as const)('keeps the list visible at %s without retry', async (path, message, calls) => {
+it('shows the global 404 for /abc without fetching characters', async () => {
+  const fetcher = vi.fn();
+  setup('/abc', fetcher);
+  expect(await screen.findByRole('heading', { name: '404 — Page not found' })).toBeVisible();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('keeps the list visible without retry when character details return 404', async () => {
   const fetcher = vi
     .fn<(url: URL) => Promise<Response>>()
     .mockResolvedValueOnce(response('1'))
     .mockResolvedValueOnce(new Response(null, { status: 404 }));
-  setup(path, fetcher);
-  expect(await screen.findByText(message)).toBeVisible();
+  setup('/999', fetcher);
+  expect(await screen.findByText('Character not found.')).toBeVisible();
   expect(await screen.findByText('Rick 1')).toBeVisible();
   expect(screen.queryByText('Retry')).toBeNull();
-  expect(fetcher).toHaveBeenCalledTimes(calls);
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
 it('retries failed details without reloading the list', async () => {
