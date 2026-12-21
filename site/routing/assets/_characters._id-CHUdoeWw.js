@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BkSabwWG.js";import{n as t}from"./index-DtuzvzYf.js";var n=e();function r({message:e}){return(0,n.jsxs)(`aside`,{children:[(0,n.jsx)(`p`,{role:`alert`,children:e}),(0,n.jsx)(t,{})]})}var i=()=>(0,n.jsx)(r,{message:`Character not found.`});export{i as notFoundComponent};
