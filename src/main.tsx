@@ -17,7 +17,11 @@ import { createRoot } from 'react-dom/client';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen';
 
-const router = createRouter({ routeTree, notFoundMode: 'root' });
+const router = createRouter({
+  routeTree,
+  basepath: import.meta.env.BASE_URL,
+  notFoundMode: 'root',
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
