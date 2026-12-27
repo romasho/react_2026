@@ -369,3 +369,239 @@
 - **Decision & justification:** Keep valid entries — «Чтобы не терять всю корзину из-за одной некорректной позиции».
 - **Concepts explained:** A guard can check the container before individual entries are validated and copied into a clean cart.
 - **TODO:** Implement and test partial recovery before connecting it to store initialization.
+
+## 2026-12-27 — Cart recovery review
+
+- **Did:** Checked partial recovery, preloadedState and store isolation. All 35 tests, lint, formatting and build passed. Reproduced a dropped quantity of 2^53 using in-memory storage.
+- **Options considered:** Compared reducer and loader validation against Feature 7.
+- **Decision & justification:** Existing partial recovery choice — «Чтобы не терять всю корзину из-за одной некорректной позиции».
+- **Concepts explained:** Number.isInteger accepts some values rejected by Number.isSafeInteger.
+- **Skills used:** /state-review
+- **TODO:** Align quantity limits for editing, incrementing and restoring.
+
+## 2026-12-27 — Maximum quantity per product
+
+- **Did:** Set the planned limit at 999 units per product.
+- **Options considered:** Safe integers only, a fixed limit of 99 or 999, or the existing behavior. Compared consistency on reload and expected purchase sizes.
+- **Decision & justification:** «Я думаю, в реальном магазине можно ограничиться 999».
+- **Concepts explained:** A maximum quantity and the response to exceeding it are separate decisions.
+- **TODO:** Decide how to handle values above 999 during editing and restoration.
+
+## 2026-12-27 — Manual input above the limit
+
+- **Did:** Defined the expected result when a user enters more than 999 whole units.
+- **Options considered:** Keep the previous quantity or cap the input at 999. Compared entering 1500 when the cart holds 5.
+- **Decision & justification:** Option 2 — cap manual input at 999. Rationale pending.
+- **Concepts explained:** Capping 1500 changes the quantity from 5 to 999.
+- **TODO:** Confirm the reason and the rule for quantities restored from localStorage.
+
+## 2026-12-27 — Consistent cart quantity limit
+
+- **Did:** Defined the same 999-unit cap for additions, manual edits and restoration from localStorage.
+- **Options considered:** Ignore excessive input or cap it at 999. Compared the resulting quantity during editing and after reload.
+- **Decision & justification:** «При восстановлении из localStorage тоже ограничиваем до 999, чтобы правила были одинаковыми и пользователь мог добавить максимально допустимое количество товара».
+- **Concepts explained:** Validate fractional inputs before applying the upper limit.
+- **TODO:** Apply the shared limit and test all three paths, including fractional input above 999.
+
+## 2026-12-27 — Shared cart constant
+
+- **Did:** Chose `src/constants/cart.ts` for `MAX_QUANTITY` (999).
+- **Options considered:** `cartSlice.ts`, `store/cartConstants.ts` or `constants/cart.ts`. Compared dependencies and reuse across store and components.
+- **Decision & justification:** «Чтобы можно было переиспользовать константу и в сторе, и в компонентах».
+- **Concepts explained:** A shared constant can be imported without loading the slice.
+- **TODO:** Define the constant and apply it in addItem, changeQuantity and loadCart.
+
+## 2026-12-27 — Quantity cap review
+
+- **Did:** Verified all six planned scenarios. All 41 tests, lint, formatting and build passed. A pre-existing quantity of 2^53 was discarded on load while manual entry capped it at 999.
+- **Options considered:** Compared manual and restored quantities against the shared limit and Feature 7.
+- **Decision & justification:** Existing 999 cap — «Чтобы правила были одинаковыми».
+- **Concepts explained:** Safe-integer validation runs before the storage cap.
+- **Skills used:** /state-review
+- **TODO:** Clarify handling of unsafe integers in old saved carts.
+
+## 2026-12-28 — Cart drawer
+
+- **Did:** Planned a slide-out cart panel on the catalog page.
+- **Options considered:** Drawer, separate page, permanent sidebar or modal. Compared navigation, usability and responsive layout against Feature 4 in `docs/TASK.md`.
+- **Decision & justification:** «Чтобы пользователь мог посмотреть корзину и изменить количество товаров, не уходя со страницы каталога».
+- **Concepts explained:** Opening the drawer and retaining cart contents across navigation are distinct behaviors.
+- **TODO:** Plan component boundaries, drawer visibility state and a navigation scenario.
+
+## 2026-12-28 — Component structure
+
+- **Did:** Planned Header (ThemeToggle, CartButton), ProductList (ProductCard) and CartDrawer (CartItem with QuantityControl, CartSummary) under App.
+- **Options considered:** Three large components or smaller components split by responsibility. Compared reuse, testing and Redux subscriptions for Features 3 and 4.
+- **Decision & justification:** «Чтобы у каждого компонента была своя зона ответственности, их было проще тестировать и переиспользовать».
+- **Concepts explained:** Component responsibilities and ownership of shared UI state.
+- **TODO:** Decide where to keep drawer visibility and how the controls will update it.
+
+## 2026-12-28 — Cart drawer visibility
+
+- **Did:** Chose local `useState` in App for `isCartOpen`.
+- **Options considered:** App state, a dedicated Context provider or a Redux UI slice. Compared consumers, prop passing, rendering and persistence using `docs/context-api.md`.
+- **Decision & justification:** «useState в App, так как это локальное состояние интерфейса и его не нужно сохранять после перезагрузки».
+- **Concepts explained:** Drawer visibility has a separate lifetime from saved cart contents.
+- **TODO:** Connect the open and close controls and verify the drawer starts closed.
+
+## 2026-12-28 — Conditional drawer rendering
+
+- **Did:** Planned to mount CartDrawer only while it is open.
+- **Options considered:** Conditional mounting or a permanently mounted drawer hidden via CSS. Compared component lifetime, animation and keyboard accessibility.
+- **Decision & justification:** Option 1 — conditional rendering. Rationale pending.
+- **Concepts explained:** Unmounting resets local drawer state while the Redux cart remains available.
+- **TODO:** Record the reason for the choice and verify opening and closing.
+
+## 2026-12-28 — Cart drawer review
+
+- **Did:** Verified opening, unmounting and reopening with preserved contents in jsdom. All 41 tests, lint, formatting and build passed.
+- **Options considered:** Reviewed conditional rendering and stored versus visible quantities against Feature 4.
+- **Decision & justification:** Existing conditional rendering choice. Rationale pending.
+- **Concepts explained:** Missing products can produce conflicting cart indicators. Prototype replacements persist across tests in the same environment.
+- **Skills used:** /review
+- **TODO:** Reconcile the count and empty state, review imperative dialog calls and isolate test doubles.
+
+## 2026-12-28 — Unavailable cart lines
+
+- **Did:** Planned separate rows with an unavailable message for saved items missing from the catalog.
+- **Options considered:** Count all saved units, count available units only or show unavailable lines separately. Compared drawer contents and the Feature 4 count.
+- **Decision & justification:** Option 3 — display unavailable lines separately. Rationale pending.
+- **Concepts explained:** A missing product during loading or a failed request does not establish unavailability.
+- **TODO:** Clarify the rationale and identify unavailable items after successful loading.
+
+## 2026-12-28 — Separate unavailable-item selector
+
+- **Did:** Planned `selectUnavailableCartItems` and removable unavailable rows in the drawer.
+- **Options considered:** A separate selector or mixed line types in `selectCartItems`. Compared effects on pricing, tests and loading behavior.
+- **Decision & justification:** «Чтобы не менять существующую логику расчёта стоимости. Недоступные товары показываем, чтобы пользователь видел их в корзине и мог удалить».
+- **Concepts explained:** The drawer can contain unavailable lines even when the priced list is empty.
+- **TODO:** Verify removal, unchanged totals and the empty state after successful catalog loading.
+
+## 2026-12-28 — Unavailable item visibility
+
+- **Did:** Assigned loading and error checks for unavailable rows to `CartDrawer`.
+- **Options considered:** Check request state in the selector or in the drawer. Compared data selection and rendering responsibilities for Feature 4.
+- **Decision & justification:** «Чтобы селектор отвечал только за данные, а CartDrawer за их отображение в зависимости от состояния загрузки».
+- **Concepts explained:** With only unavailable rows, the priced list is empty but the cart is not.
+- **TODO:** Implement the selector and drawer behavior, then verify loading, errors, unavailable-only carts and removal.
+
+## 2026-12-28 — Unavailable cart rows review
+
+- **Did:** Verified mixed and unavailable-only carts, loading, failure and removal of the final item in jsdom. All 45 tests, lint, formatting and build passed.
+- **Options considered:** Reviewed selector and drawer responsibilities against Feature 4.
+- **Decision & justification:** Existing choice to show unavailable items for removal without changing pricing.
+- **Concepts explained:** A custom hook still calls native DOM methods. Test prototype changes persist within the suite.
+- **Skills used:** /review
+- **TODO:** Address imperative dialog control and test mock cleanup.
+
+## 2026-12-28 — Drawer follow-up review
+
+- **Did:** Confirmed removal of direct dialog method calls and test prototype overrides. All 46 tests, lint, formatting and build passed.
+- **Options considered:** Reviewed declarative dialog commands and fallback behavior against the two previous findings.
+- **Decision & justification:** Existing conditional mounting choice. No new design decision requested.
+- **Concepts explained:** Installed jsdom lacks commandForElement, so the interaction tests cover the fallback.
+- **Skills used:** /review
+- **TODO:** Verify native opening, closing and Escape in a supporting browser.
+
+## 2026-12-28 — Catalog subscriptions
+
+- **Did:** Planned an ID subscription in ProductList and individual product subscriptions in ProductCard.
+- **Options considered:** Pass product objects or pass IDs and select by ID. Compared rendering, reuse and testing using Selective subscriptions in `docs/state-management.md`.
+- **Decision & justification:** «Чтобы при изменении одного товара перерисовывалась только его карточка, а не весь список».
+- **Concepts explained:** Reloading freshly parsed JSON with setAll replaced the ID array and all six product references despite only one price change.
+- **TODO:** Expose the ID selector and verify rendering separately for cart edits and catalog reloads.
+
+## 2026-12-28 — ProductList subscriptions
+
+- **Did:** Planned separate subscriptions to isLoading, error and ids.
+- **Options considered:** Select the entire products slice or subscribe to three values. Compared rerenders using Selective subscriptions in `docs/state-management.md`.
+- **Decision & justification:** «Отдельные подписки на isLoading, error и ids, чтобы ProductList не перерисовывался при изменении других данных в products».
+- **Concepts explained:** A change to entities alone does not trigger these subscriptions when the selected values retain their identities.
+- **Skills used:** /review
+- **TODO:** Verify render behavior when opening the cart. Reviewed selectProductIds, all four catalog states and per-ID cards. All 49 tests, lint, formatting and build passed.
+
+## 2026-12-28 — Memoizing ProductList
+
+- **Did:** Checked that App renders ProductList without props.
+- **Options considered:** Keep default rendering or memoize ProductList. Compared parent renders with selective subscriptions in `docs/state-management.md`.
+- **Decision & justification:** «Перерендерится App, а вместе с ним и все дочерние компоненты. Чтобы этого избежать, можно обернуть ProductList в React.memo».
+- **Concepts explained:** memo can skip parent-driven renders while Redux subscriptions remain active.
+- **Skills used:** /review
+- **TODO:** Check cart toggles in React DevTools Profiler. Reviewed the memo wrapper and named export. All 49 tests, lint, formatting and build passed.
+
+## 2026-12-28 — Catalog quantity controls
+
+- **Did:** Planned to replace Add to cart with quantity controls once the product is in the cart.
+- **Options considered:** Show a count beside the button, replace it with controls, or show the count inside the button. Compared editing, reuse, limits and subscriptions using `docs/state-management.md`.
+- **Decision & justification:** «Вариант 2, чтобы пользователь мог менять количество прямо из каталога, а компонент управления количеством можно было переиспользовать в корзине».
+- **Concepts explained:** Removing the last unit makes selectProductQuantity return undefined again.
+- **TODO:** Decide where to subscribe to quantity and dispatch changes.
+
+## 2026-12-28 — Controlled QuantityControl
+
+- **Did:** Defined the quantity and onChange props. The parent handles Redux subscriptions and actions.
+- **Options considered:** Redux-connected control, controlled component or container and view. Compared subscriptions, reuse and testing using Theory in `docs/state-management.md`.
+- **Decision & justification:** «Вариант 2, чтобы QuantityControl не зависел от Redux, его было проще тестировать и переиспользовать».
+- **Concepts explained:** An empty input during editing is distinct from a confirmed quantity of zero.
+- **TODO:** Choose when to commit manual edits.
+
+## 2026-12-28 — Manual quantity edits
+
+- **Did:** Planned a local string draft confirmed on blur or Enter.
+- **Options considered:** Publish each valid number, confirm a local draft, or read an uncontrolled input on confirmation. Compared total recalculation, empty input and external updates.
+- **Decision & justification:** «Вариант 2, чтобы не пересчитывать итоговую стоимость при вводе каждой цифры, а если пользователь оставил поле пустым, возвращаем предыдущее значение».
+- **Concepts explained:** Clearing the field cancels the edit on confirmation. Entering zero explicitly requests removal.
+- **Skills used:** /review
+- **TODO:** Reconcile negative input with cart rules and check stepping during editing. Reviewed QuantityControl and confirmed Enter followed by blur commits once. All 58 tests, lint, formatting and build passed.
+
+## 2026-12-28 — Negative quantities and stepping during edits
+
+- **Did:** Defined expected behavior for negative integers and clicking + while editing.
+- **Options considered:** Restore the previous quantity or normalize to zero. Compared results of 4, 12 and 13 based on event order and parent updates.
+- **Decision & justification:** «Нормализуем до нуля, как договорились ранее». «Ожидаю 13, так как сначала при onBlur подтвердится введённое значение 12, а затем при onClick увеличится на 1».
+- **Concepts explained:** A mock callback records calls but does not update the quantity prop.
+- **Skills used:** /review
+- **TODO:** Integrate QuantityControl into ProductCard. Verified negative input handling and the 3 → 12 → 13 interaction with a stateful parent. All 60 tests, lint, formatting and build passed.
+
+## 2026-12-28 — Removing the last unit
+
+- **Did:** Verified how changeQuantity and selectProductQuantity handle zero.
+- **Options considered:** Dispatch changeQuantity alone or also dispatch removeItem. Checked the reducer's existing behavior.
+- **Decision & justification:** «Достаточно changeQuantity, так как при quantity <= 0 редьюсер уже удаляет товар из корзины».
+- **Concepts explained:** After deletion the quantity selector returns undefined, so the card can display Add to cart again.
+- **Skills used:** /review
+- **TODO:** ProductCard now uses QuantityControl and the last-unit removal test passes. All 61 tests, lint, formatting and build passed. Feature 4 still needs a visible total and verification across navigation.
+
+## 2026-12-28 — Cart drawer components
+
+- **Did:** Planned separate CartItem, UnavailableCartItem and CartSummary components inside CartContents.
+- **Options considered:** Keep rendering in CartContents or extract components. Compared responsibilities, testing and selective subscriptions in `docs/state-management.md`.
+- **Decision & justification:** «Вариант 2, чтобы у каждого компонента была своя зона ответственности, их было проще тестировать и можно было подписываться только на необходимые данные из Redux».
+- **Concepts explained:** selectCartItems creates fresh row objects whenever the cart quantities change.
+- **TODO:** Implement CartSummary and define row subscriptions.
+
+## 2026-12-28 — Header and summary counts
+
+- **Did:** Checked that CartButton already counts all units through selectCartTotalQuantity.
+- **Options considered:** Include unavailable units, exclude them or report them separately in the summary. Compared all units versus available units in the header.
+- **Decision & justification:** «В шапке показываем все товары, чтобы пользователь видел, что они остались в корзине, а в итогах только те, которые можно купить».
+- **Concepts explained:** selectCartItems excludes missing products while selectCartTotalQuantity counts all units.
+- **TODO:** Add a separate available quantity selector for CartSummary.
+
+## 2026-12-28 — Available quantity selector
+
+- **Did:** Chose the input for selectAvailableCartQuantity.
+- **Options considered:** Compare the contents of selectCartItems and selectCartQuantities when products are unavailable.
+- **Decision & justification:** «selectCartItems, так как он уже возвращает только доступные товары».
+- **Concepts explained:** Both summary selectors can derive totals from the same filtered list.
+- **Skills used:** /review
+- **TODO:** Connect both selectors to CartSummary. Verified all four quantity scenarios. All 65 tests, lint, formatting and build passed.
+
+## 2026-12-28 — Cart summary visibility
+
+- **Did:** Defined when to display totals after the catalog loads.
+- **Options considered:** Hide totals without available products, always show totals, or hide only for an empty cart. Compared empty and unavailable-only carts.
+- **Decision & justification:** «Вариант 3, чтобы при пустой корзине не показывать лишнюю информацию, а при наличии недоступных товаров пользователь видел, что их стоимость не учитывается».
+- **Concepts explained:** Both cases have zero available units. CartContents distinguishes them using both item lists.
+- **Skills used:** /review
+- **TODO:** Define CartItem props. Verified totals for available, mixed and unavailable-only carts, and that removing the last unavailable item hides the summary. All 67 tests, lint, formatting and build passed.

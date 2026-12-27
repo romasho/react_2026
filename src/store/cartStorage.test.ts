@@ -15,6 +15,8 @@ describe('loadCart', () => {
   });
 
   it.each([
+    { saved: '{"items":{"5":1500}}', expected: { 5: 999 } },
+    { saved: '{"items":{"5":1000.5}}', expected: {} },
     { saved: '{"items":{"5":3}}', expected: { 5: 3 } },
     { saved: '{"items":{"5":3,"8":-2}}', expected: { 5: 3 } },
     { saved: '{"items":{"5":1.5}}', expected: {} },

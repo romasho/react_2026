@@ -6,6 +6,7 @@ export const productsAdapter = createEntityAdapter<Product>();
 
 export const {
   selectAll: selectAllProducts,
+  selectIds: selectProductIds,
   selectById: selectProductById,
   selectEntities: selectProductEntities,
 } = productsAdapter.getSelectors((state: RootState) => state.products);

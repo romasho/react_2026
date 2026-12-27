@@ -1,12 +1,28 @@
+import products from '../../public/products.json';
 import cartReducer, {
   addItem,
+  type CartState,
   changeQuantity,
+  selectAvailableCartQuantity,
   selectCartItems,
   selectCartTotalPrice,
   selectCartTotalQuantity,
 } from './cartSlice';
 import { fetchProducts } from './productsSlice';
 import { setupStore } from './store';
+
+describe('selectAvailableCartQuantity', () => {
+  it.each<CartState & { scenario: string; expected: number }>([
+    { scenario: 'empty cart', items: {}, expected: 0 },
+    { scenario: 'available products', items: { 1: 2, 2: 3 }, expected: 5 },
+    { scenario: 'mixed cart', items: { 1: 2, 2: 3, 99: 4 }, expected: 5 },
+    { scenario: 'only unavailable products', items: { 99: 4 }, expected: 0 },
+  ])('returns $expected for $scenario', ({ items, expected }) => {
+    const store = setupStore({ cart: { items } });
+    store.dispatch(fetchProducts.fulfilled(products, 'load'));
+    expect(selectAvailableCartQuantity(store.getState())).toBe(expected);
+  });
+});
 
 describe('selectCartTotalPrice', () => {
   it('returns zero for an empty cart', () => {
@@ -62,8 +78,16 @@ describe('selectCartItems', () => {
   });
 });
 
+it('keeps the cart unchanged when adding an item already at the limit', () => {
+  const state = { items: { 5: 999 } };
+  expect(cartReducer(state, addItem(5))).toBe(state);
+});
+
 describe('changeQuantity', () => {
   it.each([
+    { productId: 5, quantity: 1500, expected: { 5: 999 } },
+    { productId: 5, quantity: 999, expected: { 5: 999 } },
+    { productId: 5, quantity: 1000.5, expected: { 5: 3 } },
     { productId: 5, quantity: 10, expected: { 5: 10 } },
     { productId: 5, quantity: 0, expected: {} },
     { productId: 5, quantity: -2, expected: {} },

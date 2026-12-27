@@ -1,20 +1,32 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to build the
- * whole Mini-shop here — read docs/TASK.md, plan the approach with your assistant, and
- * build it in small, understood steps. Replace this component as you go, and
- * record each decision in CHANGELOG.md.
- */
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { supportsDialogCommands } from './components/cartDialog';
+import { Header } from './components/Header';
+import { ProductList } from './components/ProductList';
+import { CartDrawer } from './components/CartDrawer';
+import './App.css';
+
 export function App() {
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  function openCart() {
+    // The browser resolves the command target immediately after the click handler.
+    flushSync(() => setIsCartOpen(true));
+  }
+
+  function closeCart() {
+    setIsCartOpen(false);
+  }
+
   return (
-    <main>
-      <h1>Mini-shop — start here</h1>
-      <p>
-        Open <code>docs/TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>AGENTS.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
-    </main>
+    <>
+      <div inert={isCartOpen && !supportsDialogCommands}>
+        <Header onOpenCart={openCart} />
+        <main>
+          <ProductList />
+        </main>
+      </div>
+      {isCartOpen && <CartDrawer onClose={closeCart} />}
+    </>
   );
 }

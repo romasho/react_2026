@@ -1,3 +1,4 @@
+import { MAX_QUANTITY } from '../constants/cart';
 import { CART_STORAGE_KEY } from './cartMiddleware';
 import type { CartState } from './cartSlice';
 
@@ -32,7 +33,7 @@ export function loadCart(): CartState {
         continue;
       }
       if (typeof quantity === 'number' && Number.isSafeInteger(quantity) && quantity > 0) {
-        items[id] = quantity;
+        items[id] = Math.min(quantity, MAX_QUANTITY);
       }
     }
 

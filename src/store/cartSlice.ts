@@ -1,4 +1,5 @@
 import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { MAX_QUANTITY } from '../constants/cart';
 import type { Product } from '../types/product';
 import { selectProductEntities } from './productsSlice';
 import type { RootState } from './store';
@@ -22,7 +23,7 @@ const cartSlice = createSlice({
   reducers: {
     addItem(state, action: PayloadAction<number>) {
       const productId = action.payload;
-      state.items[productId] = (state.items[productId] ?? 0) + 1;
+      state.items[productId] = Math.min((state.items[productId] ?? 0) + 1, MAX_QUANTITY);
     },
     removeItem(state, action: PayloadAction<number>) {
       delete state.items[action.payload];
@@ -38,7 +39,7 @@ const cartSlice = createSlice({
         return;
       }
 
-      state.items[productId] = quantity;
+      state.items[productId] = Math.min(quantity, MAX_QUANTITY);
     },
   },
 });
@@ -65,6 +66,19 @@ export const selectCartItems = createSelector(
     }
     return result;
   },
+);
+
+export const selectUnavailableCartItems = createSelector(
+  [selectCartQuantities, selectProductEntities],
+  (items, entities) =>
+    Object.entries(items).flatMap(([id, quantity]) => {
+      const productId = Number(id);
+      return entities[productId] ? [] : [{ productId, quantity }];
+    }),
+);
+
+export const selectAvailableCartQuantity = createSelector([selectCartItems], (items) =>
+  items.reduce((sum, { quantity }) => sum + quantity, 0),
 );
 
 export const selectCartTotalPrice = createSelector([selectCartItems], (items) =>
