@@ -167,3 +167,205 @@
 - **Concepts explained:** Generated action creators, external actions and the pending, fulfilled and rejected stages of a thunk.
 - **Skills used:** /explain
 - **TODO:** Check understanding of the failure path.
+
+## 2026-12-27 — Catalog request errors
+
+- **Did:** Added `fetchProducts` at the student's request. Verified mocked HTTP 200 and 404 responses.
+- **Options considered:** Throw an Error or use rejectWithValue. Compared error text and structured data using Redux Toolkit’s Handling Thunk Errors.
+- **Decision & justification:** `throw new Error()` — «Нам достаточно текстового сообщения об ошибке».
+- **Concepts explained:** Throwing on a failed HTTP response triggers rejection.
+- **TODO:** Verify the real catalog when available.
+
+## 2026-12-27 — Catalog request lifecycle
+
+- **Did:** Planned the three handlers for `fetchProducts`.
+- **Options considered:** Reviewed the loading flag and error field against the request lifecycle in Redux Essentials.
+- **Decision & justification:** «pending — isLoading true, error null, fulfilled — isLoading false, записываем товары через productsAdapter.setAll, rejected — isLoading false, в error записываем action.error.message». Loading flags were chosen for simplicity.
+- **Concepts explained:** The rejected action's message is optional.
+- **TODO:** Decide how to handle a missing message and implement the handlers.
+
+## 2026-12-27 — Product reducer review
+
+- **Did:** Verified loading, ordered replacement, empty results, retained catalog on failure, fallback message and retry. TypeScript, Oxlint and Oxfmt passed.
+- **Options considered:** Slice actions and external thunk actions in Redux Essentials.
+- **Decision & justification:** «Поле reducers останется пустым». The slice handles the three existing fetchProducts actions.
+- **Concepts explained:** An empty reducers object creates no local action creators.
+- **Skills used:** /state-review
+- **TODO:** Verify loading with the real catalog.
+
+## 2026-12-27 — Store integration review
+
+- **Did:** Reviewed store, typed hooks, startup dispatch and tests. All 16 tests, lint, formatting and build passed. Checked six unique products and image files in the build.
+- **Options considered:** Shared store or independent test stores. Reviewed isolation against Questions to weigh in `docs/state-management.md`.
+- **Decision & justification:** Unresolved (not student's call) — test isolation strategy had not been discussed.
+- **Concepts explained:** Restoring mocked globals leaves Redux state intact.
+- **Skills used:** /state-review
+- **TODO:** Discuss test isolation and verify runtime catalog loading separately from mocked requests.
+
+## 2026-12-27 — Redux test isolation
+
+- **Did:** Chose a fresh store for each integration test.
+- **Options considered:** Create a store per test or reset a shared store. Compared starting state and test order independence using Testing in `docs/state-management.md`.
+- **Decision & justification:** «Чтобы каждый тест начинался с чистого состояния и не зависел от других тестов».
+- **Concepts explained:** A factory can reuse the reducer configuration while creating independent store instances.
+- **TODO:** Use a fresh store in both integration tests and verify isolation.
+
+## 2026-12-27 — Store isolation review
+
+- **Did:** Verified separate stores in both integration tests. Independently checked cart updates, catalog data and errors across instances. The application store stayed unchanged. All 16 Vitest tests, TypeScript, lint and formatting passed.
+- **Options considered:** Reviewed the chosen factory against the previous shared instance using the isolation criteria in `docs/state-management.md`.
+- **Decision & justification:** Per-test stores — «Чтобы каждый тест начинался с чистого состояния и не зависел от других тестов».
+- **Concepts explained:** Each call to setupStore creates a new store with the same reducer configuration.
+- **Skills used:** /state-review
+- **TODO:** No open findings for store isolation.
+
+## 2026-12-27 — Catalog and cart selectors
+
+- **Did:** Planned selectors for product lookup, quantities, totals and cart lines.
+- **Options considered:** Plain selectors, adapter selectors and createSelector. Compared direct reads and repeated calculations using `docs/state-management.md`.
+- **Decision & justification:** «Для списка товаров и поиска по id используем productsAdapter.getSelectors(), для количества конкретного товара обычный селектор, а для общей суммы, количества и списка позиций корзины createSelector, чтобы не пересчитывать их каждый раз».
+- **Concepts explained:** Memoized calculations reuse cached results when the input selector results stay the same.
+- **TODO:** Implement catalog selectors and verify ordering and missing-ID behavior.
+
+## 2026-12-27 — Catalog selector review
+
+- **Did:** Checked an empty catalog, six products in reverse input order, missing ID and reference stability after a cart update. All 16 existing tests, type checking, lint and formatting passed.
+- **Options considered:** Reviewed the selected adapter selectors against the partial update requirement in Feature 3.
+- **Decision & justification:** Existing adapter choice preserves input order and supports ID lookup.
+- **Concepts explained:** The input selector locates the catalog in RootState.
+- **Skills used:** /state-review
+- **TODO:** Implement the per-product quantity selector.
+
+## 2026-12-27 — Missing cart quantity
+
+- **Did:** Defined the result of a quantity lookup for a missing product.
+- **Options considered:** Return zero or undefined. Compared how callers represent an absent entry.
+- **Decision & justification:** `undefined`. Rationale pending.
+- **Concepts explained:** With the current compiler settings, indexing a Record<number, number> infers number even when a missing key yields undefined at runtime.
+- **TODO:** Explain the choice and reflect both possible results in the selector type.
+
+## 2026-12-27 — Quantity selector review
+
+- **Did:** Verified empty cart, repeated additions, missing ID and removal using a fresh store. All 16 existing tests, type checking, lint and formatting passed.
+- **Options considered:** Reviewed the selected direct lookup against the missing-ID behavior.
+- **Decision & justification:** Existing choice of `undefined` for missing items. Rationale pending.
+- **Concepts explained:** The explicit return type covers both possible results.
+- **Skills used:** /state-review
+- **TODO:** Clarify the missing-value rationale.
+
+## 2026-12-27 — Total quantity selector input
+
+- **Did:** Selected `state.cart.items` as the input for `selectCartTotalQuantity`.
+- **Options considered:** RootState, cart or cart.items. Compared recomputation on unrelated updates using Redux’s Deriving Data with Selectors.
+- **Decision & justification:** «state.cart.items, чтобы не пересчитывать общее количество при изменении других частей стора».
+- **Concepts explained:** A stable input reference lets createSelector reuse the previous total.
+- **TODO:** Verify the total and recomputation count after a catalog update.
+
+## 2026-12-27 — Total quantity review
+
+- **Did:** Verified totals 0, 3 and 6. Catalog loading kept recomputations at 3. Removing one item changed the total to 5 and recomputations to 4.
+- **Options considered:** Reviewed the selected cart.items input against the partial update requirement in Feature 3.
+- **Decision & justification:** «Чтобы не пересчитывать общее количество при изменении других частей стора».
+- **Concepts explained:** recomputations counts executions of the result function.
+- **Skills used:** /state-review
+- **TODO:** Cover the selector in the permanent test suite.
+
+## 2026-12-27 — Cart line structure
+
+- **Did:** Defined the result of `selectCartItems` as a list of nested product references and quantities.
+- **Options considered:** Nested product or flattened product fields. Compared data separation, object copying and component usage.
+- **Decision & justification:** «Чтобы не смешивать данные товара с количеством в корзине и не копировать сам объект товара».
+- **Concepts explained:** Each line can reference the existing product object in the catalog.
+- **TODO:** Decide how to handle cart IDs missing from the catalog after reload.
+
+## 2026-12-27 — Missing catalog entries
+
+- **Did:** Defined how `selectCartItems` handles cart IDs absent from the catalog.
+- **Options considered:** Skip missing products or return an undefined product. Compared typing, rendering and total price.
+- **Decision & justification:** Skip missing products — «Чтобы не усложнять типизацию и не учитывать отсутствующие товары при расчёте общей стоимости».
+- **Concepts explained:** Filtering displayed lines leaves stored quantities unchanged.
+- **TODO:** Implement the selector and clarify whether the count includes unavailable items.
+
+## 2026-12-27 — Cart lines review
+
+- **Did:** Verified empty and partial catalog results, product identity and stable array identity during refresh. All 17 tests, TypeScript, lint and formatting passed.
+- **Options considered:** Compared stored and visible quantities for the Feature 4 summary.
+- **Decision & justification:** Existing decision to omit missing products from lines and price. The test preserves the stored count.
+- **Concepts explained:** The stored count can exceed the sum of visible quantities.
+- **Skills used:** /state-review
+- **TODO:** Clarify which count the summary will display.
+
+## 2026-12-27 — Cart total price input
+
+- **Did:** Chose `selectCartItems` as the input for `selectCartTotalPrice`.
+- **Options considered:** Read quantities and product entities directly or compose selectors. Compared repeated calculations and missing-product handling using Redux’s Deriving Data with Selectors.
+- **Decision & justification:** «Чтобы переиспользовать selectCartItems и не дублировать логику обработки отсутствующих товаров».
+- **Concepts explained:** A derived selector can consume the filtered result of another selector.
+- **TODO:** Implement and verify the total for empty and partially available carts.
+
+## 2026-12-27 — Cart total price review
+
+- **Did:** Verified totals for empty, populated and partially available carts. Checked price and quantity updates and memoization during refresh. All 19 tests, TypeScript, lint and formatting passed.
+- **Options considered:** Reviewed selector composition against Feature 4 and the existing missing-product rule.
+- **Decision & justification:** «Чтобы переиспользовать selectCartItems и не дублировать логику обработки отсутствующих товаров».
+- **Concepts explained:** Updating quantities can trigger recomputation even if the resulting price stays the same.
+- **Skills used:** /state-review
+- **TODO:** Clarify how the summary counts unavailable items.
+
+## 2026-12-27 — Persistence refresher
+
+- **Did:** Compared Redux middleware and store subscriptions using a counter.
+- **Options considered:** Middleware, store subscription or React effect. Reading from `docs/state-management.md`, Tooling.
+- **Decision & justification:** Unresolved (not student's call) — refresher before choosing.
+- **Concepts explained:** Action access and state changes after dispatch.
+- **Skills used:** /explain
+- **TODO:** Choose the synchronization mechanism.
+
+## 2026-12-27 — Cart persistence middleware
+
+- **Did:** Chose Redux middleware for writing cart changes to localStorage.
+- **Options considered:** Middleware, store subscription or React effect. Compared action filtering and React dependency using Tooling in `docs/state-management.md`.
+- **Decision & justification:** «Через middleware, чтобы отслеживать только экшены корзины и не зависеть от React».
+- **Concepts explained:** A cart action can leave the state unchanged.
+- **TODO:** Decide when to write and how to restore the cart at startup.
+
+## 2026-12-27 — Cart write condition
+
+- **Did:** Chose to compare cart references before and after action processing. Verified that rejected fractions and repeated quantities preserve the reference.
+- **Options considered:** Action prefix, isAnyOf or cart reference comparison. Compared handling of no-op actions and future reducers using Redux Toolkit Matching Utilities.
+- **Decision & justification:** «Вариант 3, чтобы записывать корзину в localStorage только при изменении её состояния».
+- **Concepts explained:** With the current Immer reducers, unchanged cart state retains its reference.
+- **TODO:** Implement conditional writes and decide how to restore saved data on startup.
+
+## 2026-12-27 — Cart middleware review
+
+- **Did:** Verified middleware registration, conditional writes, removal and storage failure handling. All 21 tests, TypeScript, lint and formatting passed.
+- **Options considered:** Reviewed the chosen reference comparison against Feature 7 in `docs/TASK.md`.
+- **Decision & justification:** «Чтобы записывать корзину в localStorage только при изменении её состояния».
+- **Concepts explained:** Writing the cart and restoring it on startup are separate steps.
+- **Skills used:** /state-review
+- **TODO:** Choose when to read saved cart data and handle invalid data.
+
+## 2026-12-27 — Cart rehydration
+
+- **Did:** Chose `preloadedState` to initialize the application store with saved cart data.
+- **Options considered:** Preloaded state, lazy slice initialization or a restoration action. Compared first render, test isolation and invalid data handling using the Redux Toolkit path in `docs/state-management.md`.
+- **Decision & justification:** «Через preloadedState, чтобы корзина восстанавливалась сразу при создании стора и пользователь не видел пустую корзину при загрузке».
+- **Concepts explained:** Restored quantities are available before the asynchronous catalog supplies product details.
+- **TODO:** Keep test stores isolated, define invalid-data handling and distinguish loading from an empty cart.
+
+## 2026-12-27 — Saved cart validation
+
+- **Did:** Chose try/catch and a handwritten TypeScript type guard for saved cart data.
+- **Options considered:** Catch parsing failures only, add a type guard or use a schema library. Compared runtime validation, dependencies and testability for Feature 7.
+- **Decision & justification:** «Чтобы проверять структуру данных и не подключать дополнительные библиотеки».
+- **Concepts explained:** Successful JSON parsing does not guarantee a valid CartState.
+- **TODO:** Decide how to handle a mix of valid and invalid entries.
+
+## 2026-12-27 — Partial cart recovery
+
+- **Did:** Defined recovery behavior for saved carts containing invalid entries.
+- **Options considered:** Reject the entire cart or keep valid entries. Compared data loss and validation complexity for Feature 7.
+- **Decision & justification:** Keep valid entries — «Чтобы не терять всю корзину из-за одной некорректной позиции».
+- **Concepts explained:** A guard can check the container before individual entries are validated and copied into a clean cart.
+- **TODO:** Implement and test partial recovery before connecting it to store initialization.

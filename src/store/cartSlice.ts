@@ -1,4 +1,12 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { Product } from '../types/product';
+import { selectProductEntities } from './productsSlice';
+import type { RootState } from './store';
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
 
 export interface CartState {
   items: Record<number, number>;
@@ -34,6 +42,34 @@ const cartSlice = createSlice({
     },
   },
 });
+
+export function selectProductQuantity(state: RootState, productId: number): number | undefined {
+  return state.cart.items[productId];
+}
+
+const selectCartQuantities = (state: RootState) => state.cart.items;
+
+export const selectCartTotalQuantity = createSelector([selectCartQuantities], (items) =>
+  Object.values(items).reduce((sum, quantity) => sum + quantity, 0),
+);
+
+export const selectCartItems = createSelector(
+  [selectCartQuantities, selectProductEntities],
+  (items, entities): CartItem[] => {
+    const result: CartItem[] = [];
+    for (const [id, quantity] of Object.entries(items)) {
+      const product = entities[Number(id)];
+      if (product) {
+        result.push({ product, quantity });
+      }
+    }
+    return result;
+  },
+);
+
+export const selectCartTotalPrice = createSelector([selectCartItems], (items) =>
+  items.reduce((total, { product, quantity }) => total + product.price * quantity, 0),
+);
 
 export const { addItem, removeItem, changeQuantity } = cartSlice.actions;
 export default cartSlice.reducer;
