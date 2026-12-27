@@ -19,8 +19,21 @@ const cartSlice = createSlice({
     removeItem(state, action: PayloadAction<number>) {
       delete state.items[action.payload];
     },
+    changeQuantity(state, action: PayloadAction<{ productId: number; quantity: number }>) {
+      const { productId, quantity } = action.payload;
+      if (!Number.isInteger(quantity) || !Object.hasOwn(state.items, productId)) {
+        return;
+      }
+
+      if (quantity <= 0) {
+        delete state.items[productId];
+        return;
+      }
+
+      state.items[productId] = quantity;
+    },
   },
 });
 
-export const { addItem, removeItem } = cartSlice.actions;
+export const { addItem, removeItem, changeQuantity } = cartSlice.actions;
 export default cartSlice.reducer;
