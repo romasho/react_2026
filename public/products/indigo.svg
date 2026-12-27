@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320">
+  <rect width="400" height="320" fill="#f3efe7"/>
+  <g transform="rotate(-9 200 160)">
+    <rect x="121" y="46" width="172" height="246" rx="8" fill="#342c2130"/>
+    <rect x="114" y="40" width="172" height="242" rx="7" fill="#fffdf3" stroke="#34467e" stroke-width="3"/>
+    <rect x="114" y="34" width="172" height="240" rx="6" fill="#34467e"/>
+    <path d="M130 34v240" stroke="#000" opacity=".18" stroke-width="3"/>
+    <g fill="#e6bcf9">
+      <path d="M160 100h90v90h-90z"/>
+      <text x="204" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" letter-spacing="3">INDIGO</text>
+    </g>
+  </g>
+</svg>
