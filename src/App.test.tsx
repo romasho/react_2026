@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
 import products from '../public/products.json';
 import { App } from './App';
 import { setupStore } from './store/store';
@@ -20,26 +21,30 @@ it('unmounts the drawer without losing cart contents', async () => {
   store.dispatch(fetchProducts.fulfilled([product], 'load'));
   render(
     <Provider store={store}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </Provider>,
   );
   const button = screen.getByRole('button', { name: 'Cart 3' });
   expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
   await user.click(button);
   const drawer = screen.getByRole('dialog', { name: 'Your cart' });
-  expect(drawer).toHaveTextContent('Journal × 2');
+  expect(within(drawer).getByRole('listitem', { name: 'Journal' })).toHaveTextContent('$12.00 × 2');
   expect(drawer).toHaveTextContent('Product #99 × 1 — Unavailable');
   await user.click(screen.getByRole('button', { name: 'Close cart' }));
   expect(drawer).not.toBeInTheDocument();
   await user.click(button);
-  expect(screen.getByRole('dialog')).toHaveTextContent('Journal × 2');
+  expect(screen.getByRole('dialog')).toHaveTextContent('$12.00 × 2');
 });
 
 async function openDrawer(store: ReturnType<typeof setupStore>) {
   const user = userEvent.setup();
   render(
     <Provider store={store}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </Provider>,
   );
   await user.click(screen.getByRole('button', { name: /^Cart /u }));
@@ -93,6 +98,81 @@ it('shows only unavailable products until the last one is removed', async () => 
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Cart summary' })).not.toBeInTheDocument();
   expect(screen.getByText('Your cart is empty.')).toBeVisible();
+});
+
+it('updates the line price and summary and removes all units at once', async () => {
+  const store = setupStore({ cart: { items: { 1: 2 } } });
+  store.dispatch(fetchProducts.fulfilled(products, 'load'));
+  const user = await openDrawer(store);
+  const drawer = within(screen.getByRole('dialog'));
+  const row = within(drawer.getByRole('listitem', { name: 'Moss Dot Journal' }));
+  await user.click(row.getByRole('button', { name: 'Increase quantity' }));
+  expect(row.getByText('$14.50 × 3')).toBeVisible();
+  expect(row.getByText('$43.50')).toBeVisible();
+  const summary = drawer.getByRole('region', { name: 'Cart summary' });
+  expect(summary).toHaveTextContent('Available items: 3');
+  expect(summary).toHaveTextContent('Total: $43.50');
+  await user.click(row.getByRole('button', { name: 'Remove Moss Dot Journal' }));
+  expect(drawer.getByText('Your cart is empty.')).toBeVisible();
+  expect(summary).not.toBeInTheDocument();
+});
+
+it('keeps the cart when navigating to product details and back', async () => {
+  const user = userEvent.setup();
+  const store = setupStore();
+  store.dispatch(fetchProducts.fulfilled(products, 'load'));
+  render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    </Provider>,
+  );
+  const main = within(screen.getByRole('main'));
+  const [first] = main.getAllByRole('listitem');
+  await user.click(within(first).getByRole('button', { name: 'Add to cart' }));
+  await user.click(main.getByRole('link', { name: 'Moss Dot Journal' }));
+  expect(main.getByRole('heading', { name: 'Moss Dot Journal' })).toBeVisible();
+  expect(main.getByRole('img', { name: 'Moss Dot Journal' })).toHaveAttribute(
+    'src',
+    '/products/moss.svg',
+  );
+  expect(main.getByText('Notebooks')).toBeVisible();
+  expect(main.getByText(products[0].description)).toBeVisible();
+  expect(main.getByText('$14.50')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Cart 1' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('Total: $14.50');
+  await user.click(screen.getByRole('button', { name: 'Close cart' }));
+  await user.click(main.getByRole('link', { name: 'Back to catalog' }));
+  expect(main.getByRole('textbox', { name: 'Quantity' })).toHaveValue('1');
+});
+
+function renderDetails(id: string, store: ReturnType<typeof setupStore>) {
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[`/products/${id}`]}>
+        <App />
+      </MemoryRouter>
+    </Provider>,
+  );
+}
+
+it.each(['abc', '1.5', '1e0', '-1', '0', '999'])('handles missing or invalid product %s', (id) => {
+  const store = setupStore();
+  store.dispatch(fetchProducts.fulfilled(products, 'load'));
+  renderDetails(id, store);
+  expect(screen.getByRole('heading', { name: 'Product not found' })).toBeVisible();
+});
+
+it.each(['loading', 'error'])('shows %s on a direct product link', (phase) => {
+  const store = setupStore();
+  store.dispatch(fetchProducts.pending('load'));
+  if (phase === 'error') store.dispatch(fetchProducts.rejected(new Error('Offline'), 'load'));
+  renderDetails('1', store);
+  expect(screen.getByRole(phase === 'loading' ? 'status' : 'alert')).toHaveTextContent(
+    phase === 'loading' ? 'Loading product…' : 'Offline',
+  );
+  expect(screen.queryByText('Product not found')).not.toBeInTheDocument();
 });
 
 it('closes the cart with Escape', async () => {

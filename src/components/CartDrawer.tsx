@@ -1,7 +1,9 @@
 import { cartDialogId, supportsDialogCommands } from './cartDialog';
 import { CartSummary } from './CartSummary';
-import { removeItem, selectCartItems, selectUnavailableCartItems } from '../store/cartSlice';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { CartItem } from './CartItem';
+import { UnavailableCartItem } from './UnavailableCartItem';
+import { selectCartItems, selectUnavailableCartItems } from '../store/cartSlice';
+import { useAppSelector } from '../store/hooks';
 
 interface CartDrawerProps {
   onClose: () => void;
@@ -38,7 +40,6 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
 }
 
 function CartContents() {
-  const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const unavailable = useAppSelector(selectUnavailableCartItems);
   const { isLoading, error } = useAppSelector((state) => state.products);
@@ -52,28 +53,15 @@ function CartContents() {
       {catalogReady && isEmpty && <p>Your cart is empty.</p>}
       {items.length > 0 && (
         <ul>
-          {items.map(({ product, quantity }) => (
-            <li key={product.id}>
-              {product.title} × {quantity}
-            </li>
+          {items.map(({ product }) => (
+            <CartItem key={product.id} productId={product.id} />
           ))}
         </ul>
       )}
       {catalogReady && unavailable.length > 0 && (
         <ul aria-label="Unavailable products">
           {unavailable.map(({ productId, quantity }) => (
-            <li key={productId}>
-              <p>
-                Product #{productId} × {quantity} — Unavailable
-              </p>
-              <button
-                type="button"
-                aria-label={`Remove product #${productId}`}
-                onClick={() => dispatch(removeItem(productId))}
-              >
-                Remove
-              </button>
-            </li>
+            <UnavailableCartItem key={productId} productId={productId} quantity={quantity} />
           ))}
         </ul>
       )}

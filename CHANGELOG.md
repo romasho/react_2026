@@ -605,3 +605,74 @@
 - **Concepts explained:** Both cases have zero available units. CartContents distinguishes them using both item lists.
 - **Skills used:** /review
 - **TODO:** Define CartItem props. Verified totals for available, mixed and unavailable-only carts, and that removing the last unavailable item hides the summary. All 67 tests, lint, formatting and build passed.
+
+## 2026-12-28 — CartItem subscriptions
+
+- **Did:** Planned a memoized CartItem receiving productId and selecting its product and quantity independently. Drawer decomposition precedes navigation.
+- **Options considered:** Pass product and quantity or pass an ID and subscribe per row. Compared rerenders when selectCartItems rebuilds its array.
+- **Decision & justification:** «Вариант 2 и обернём CartItem в React.memo, чтобы при изменении количества одного товара не перерисовывались остальные позиции корзины».
+- **Concepts explained:** Stable ID props allow memo to skip parent-driven renders while a changed selector result still updates the row.
+- **Skills used:** /review
+- **TODO:** Completed. CartItem now handles quantity changes and removal. The drawer test checks the line price, summary and empty state after removal. All 68 tests passed.
+
+**2026-12-28 — Note:** The cross-tool coaching file was already missing from the working tree at the start of this step. The local deletion was left unchanged.
+
+## 2026-12-28 — UnavailableCartItem props
+
+- **Did:** Planned to pass productId and quantity from CartContents.
+- **Options considered:** Pass both values or pass only productId and subscribe to quantity. Compared the need for a subscription when only removal is available.
+- **Decision & justification:** «Вариант 1, так как количество недоступного товара менять нельзя и нет смысла делать дополнительную подписку на Redux».
+- **Concepts explained:** useAppDispatch gives access to dispatch without subscribing to store updates.
+- **Skills used:** /review
+- **TODO:** Completed. Extracted the row and verified last-item removal with the unchanged integration test. All 68 tests passed.
+
+## 2026-12-28 — Navigation library
+
+- **Did:** Checked package.json. React Router is not yet a dependency.
+- **Options considered:** React Router, TanStack Router or switching views without a router. Compared navigation persistence, E2E coverage, setup and familiarity using docs/router.md.
+- **Decision & justification:** «React Router выбрал, потому что хочу закрепить знания из прошлого задания».
+- **Concepts explained:** Feature 4 requires retaining the cart across navigation.
+- **TODO:** Install React Router.
+
+## 2026-12-28 — Catalog and product details
+
+- **Did:** Planned / for the catalog and /products/:id for product details.
+- **Options considered:** Product details, cart or favorites as the second page. Compared existing drawer behavior and navigation coverage for Feature 4.
+- **Decision & justification:** «Корзина у нас уже реализована через CartDrawer, а страница товара позволит проверить сохранение корзины при навигации».
+- **Concepts explained:** The cart count and total can be checked on both pages and after returning to the catalog.
+- **TODO:** Verified cart quantity and total across routes using test-only links in MemoryRouter. Product page content and navigation links remain open.
+
+## 2026-12-28 — Route placement
+
+- **Did:** Checked the existing Provider and App layout and planned Routes inside main.
+- **Options considered:** Route the full layout or only the page content. Considered component lifetimes during navigation using docs/router.md.
+- **Decision & justification:** «Routes разместим внутри main в App, чтобы менялись только ProductList и ProductDetails, а Provider, Header и CartDrawer оставались вне Routes».
+- **Concepts explained:** CartDrawer remains conditional on isCartOpen. The same Redux store holds cart data across routes.
+- **Skills used:** /review
+- **TODO:** Connected BrowserRouter and both routes, added a placeholder heading and wrapped App tests in MemoryRouter. All 69 tests passed. Replace test-only links with navigation through the app once available.
+
+## 2026-12-28 — Product details data source
+
+- **Did:** Verified that main.tsx dispatches fetchProducts on startup and Product uses a numeric ID.
+- **Options considered:** Redux lookup, a separate request or navigation state. Compared direct links, reloads, loading and missing products using docs/router.md.
+- **Decision & justification:** «Товары уже загружаются в Redux при запуске приложения, нет смысла делать дополнительный запрос, и при переходе по прямой ссылке мы сможем получить товар по id».
+- **Concepts explained:** A missing selector result during loading does not establish that the product is absent.
+- **Skills used:** /review
+- **TODO:** ProductDetails handles loading, errors and missing products. The cart persistence test uses real links. All 77 tests passed. Check catalog navigation from the error state.
+
+## 2026-12-28 — Theme Context and cart store rationale (Features 5 and 6)
+
+- **Did:** Chose one React Context exposing theme and toggleTheme for the theme switch, with Redux Toolkit for the cart.
+- **Options considered:** One context with a toggle, separate state and action contexts, or one context with an explicit setter. Compared update frequency, consumer rerenders and controls using docs/context-api.md.
+- **Decision & justification:** «Тема меняется редко и нам достаточно toggleTheme. Корзина меняется чаще, а Redux позволяет подписываться только на нужные данные и избегать лишних перерисовок».
+- **Concepts explained:** A changed context value updates all consumers of that context. Redux selectors let each cart row subscribe to its own data.
+- **TODO:** Define ThemeContext, implement the provider and add the switch to the header.
+
+## 2026-12-28 — ThemeContext default value
+
+- **Did:** Chose null as the default and useTheme as the place to check for a missing provider.
+- **Options considered:** A fallback object, null or undefined. Compared missing-provider behavior and consumer types using the React createContext reference.
+- **Decision & justification:** «Чтобы в useTheme проверять контекст на null и выбрасывать ошибку, если компонент используется вне ThemeProvider».
+- **Concepts explained:** Throwing in the null branch narrows the returned value to ThemeContextValue.
+- **Skills used:** /review
+- **TODO:** Completed. Tests verify the missing-provider error and the supplied context value. ThemeProvider is the next step.

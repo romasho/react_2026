@@ -25,7 +25,8 @@
     "@reduxjs/toolkit": "^2.17.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-redux": "^9.3.3"
+    "react-redux": "^9.3.3",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

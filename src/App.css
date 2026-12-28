@@ -18,6 +18,18 @@ main {
   padding: 0;
   list-style: none;
 }
+main a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.product-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 2rem;
+  max-width: 60rem;
+  margin: 2rem auto;
+}
+.product-details img,
 .product-card img {
   display: block;
   width: 100%;
@@ -96,6 +108,28 @@ main {
 .cart-drawer li {
   padding: 0.8rem 0;
   border-bottom: 1px solid #dedfd6;
+}
+
+.cart-item > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.cart-item input {
+  width: 4ch;
+  text-align: center;
+}
+.cart-item button,
+.cart-item input {
+  font: inherit;
+  padding: 0.4rem;
+}
+.cart-item button {
+  min-width: 2.5rem;
+  cursor: pointer;
 }
 
 .cart-drawer[open]:not(:modal) {
