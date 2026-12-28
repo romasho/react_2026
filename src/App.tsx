@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Route, Routes } from 'react-router';
+import { ProductDetails } from './components/ProductDetails';
 import { supportsDialogCommands } from './components/cartDialog';
 import { Header } from './components/Header';
 import { ProductList } from './components/ProductList';
@@ -23,7 +25,10 @@ export function App() {
       <div inert={isCartOpen && !supportsDialogCommands}>
         <Header onOpenCart={openCart} />
         <main>
-          <ProductList />
+          <Routes>
+            <Route path="/" element={<ProductList />} />
+            <Route path="/products/:id" element={<ProductDetails />} />
+          </Routes>
         </main>
       </div>
       {isCartOpen && <CartDrawer onClose={closeCart} />}

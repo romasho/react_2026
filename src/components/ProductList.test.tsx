@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
 import products from '../../public/products.json';
 import { App } from '../App';
 import { fetchProducts } from '../store/productsSlice';
@@ -12,7 +13,9 @@ it('shows loading, failure and an empty catalog after retry', () => {
   store.dispatch(fetchProducts.pending('load'));
   render(
     <Provider store={store}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </Provider>,
   );
   const catalog = within(screen.getByRole('main'));
@@ -33,7 +36,9 @@ it('renders products in catalog order using their IDs', () => {
   store.dispatch(fetchProducts.fulfilled([products[1], products[0]], 'load'));
   render(
     <Provider store={store}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </Provider>,
   );
   const cards = within(screen.getByRole('list', { name: 'Products' })).getAllByRole('listitem');
@@ -53,7 +58,9 @@ it('restores Add to cart after removing the last unit from a card', async () => 
   store.dispatch(fetchProducts.fulfilled([product], 'load'));
   render(
     <Provider store={store}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </Provider>,
   );
   const catalog = within(screen.getByRole('main'));
