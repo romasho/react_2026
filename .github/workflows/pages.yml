@@ -8,6 +8,7 @@ on:
       - 'functional-components_*'
       - 'routing_*'
       - 'state-management_*'
+      - 'state-management-romasho'
       - 'queries_*'
       - 'advanced-hooks_*'
       - 'forms_*'
@@ -40,6 +41,9 @@ jobs:
           BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           module="${BRANCH%%_*}"
+          if [[ "$BRANCH" == state-management-romasho ]]; then
+            module=state-management
+          fi
           case "$module" in
             functional-components|routing|state-management|queries|advanced-hooks|forms)
               echo "name=$module" >> "$GITHUB_OUTPUT"
@@ -66,6 +70,18 @@ jobs:
         run: |
           pnpm build --base="${BASE_PATH%/}/$MODULE/"
           test -f dist/index.html
+          # Serve direct product links without replacing the routing module's shared 404 page.
+          if [[ "$MODULE" == state-management && -f dist/products.json ]]; then
+            node <<'NODE'
+          const fs = require('node:fs');
+          for (const { id } of require('./dist/products.json')) {
+            if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid product ID');
+            const directory = 'dist/products/' + id;
+            fs.mkdirSync(directory, { recursive: true });
+            fs.copyFileSync('dist/index.html', directory + '/index.html');
+          }
+          NODE
+          fi
           if [[ -n "$(find dist ! -type d ! -type f -print -quit)" ]]; then
             echo "The build must contain only regular files and directories."
             exit 1
