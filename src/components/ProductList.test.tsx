@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
+import { ThemeProvider } from '../context/ThemeProvider';
 import products from '../../public/products.json';
 import { App } from '../App';
 import { fetchProducts } from '../store/productsSlice';
@@ -17,6 +18,7 @@ it('shows loading, failure and an empty catalog after retry', () => {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   const catalog = within(screen.getByRole('main'));
   expect(catalog.getByRole('status')).toHaveTextContent('Loading products');
@@ -40,6 +42,7 @@ it('renders products in catalog order using their IDs', () => {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   const cards = within(screen.getByRole('list', { name: 'Products' })).getAllByRole('listitem');
   expect(cards).toHaveLength(2);
@@ -62,6 +65,7 @@ it('restores Add to cart after removing the last unit from a card', async () => 
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   const catalog = within(screen.getByRole('main'));
   await user.click(catalog.getByRole('button', { name: 'Add to cart' }));

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
+import { ThemeProvider } from './context/ThemeProvider';
 import products from '../public/products.json';
 import { App } from './App';
 import { setupStore } from './store/store';
@@ -25,6 +26,7 @@ it('unmounts the drawer without losing cart contents', async () => {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   const button = screen.getByRole('button', { name: 'Cart 3' });
   expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
@@ -46,6 +48,7 @@ async function openDrawer(store: ReturnType<typeof setupStore>) {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   await user.click(screen.getByRole('button', { name: /^Cart /u }));
   return user;
@@ -127,6 +130,7 @@ it('keeps the cart when navigating to product details and back', async () => {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
   const main = within(screen.getByRole('main'));
   const [first] = main.getAllByRole('listitem');
@@ -154,6 +158,7 @@ function renderDetails(id: string, store: ReturnType<typeof setupStore>) {
         <App />
       </MemoryRouter>
     </Provider>,
+    { wrapper: ThemeProvider },
   );
 }
 
@@ -173,6 +178,12 @@ it.each(['loading', 'error'])('shows %s on a direct product link', (phase) => {
     phase === 'loading' ? 'Loading product…' : 'Offline',
   );
   expect(screen.queryByText('Product not found')).not.toBeInTheDocument();
+});
+
+it('keeps the cart open when ArrowDown is pressed', async () => {
+  const user = await openDrawer(setupStore());
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('dialog', { name: 'Your cart' })).toBeVisible();
 });
 
 it('closes the cart with Escape', async () => {

@@ -11,6 +11,15 @@ function setup(quantity = 3) {
   return { user, onChange, input, rerender };
 }
 
+it('does not emit a change when Enter confirms the original quantity', async () => {
+  const { user, input, onChange } = setup(3);
+  await user.clear(input);
+  await user.type(input, '3');
+  await user.keyboard('{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('3');
+});
+
 it('steps from the supplied quantity and disables increment at the limit', async () => {
   const { user, onChange, rerender } = setup();
   const increase = screen.getByRole('button', { name: 'Increase quantity' });

@@ -676,3 +676,115 @@
 - **Concepts explained:** Throwing in the null branch narrows the returned value to ThemeContextValue.
 - **Skills used:** /review
 - **TODO:** Completed. Tests verify the missing-provider error and the supplied context value. ThemeProvider is the next step.
+
+## 2026-12-29 — Theme initialization and persistence
+
+- **Did:** Defined startup priority as saved user choice, system preference, then light.
+- **Options considered:** Fixed light, system preference, saved choice with light fallback, or a combination. Compared first visits, reloads and testability.
+- **Decision & justification:** «Чтобы при первом посещении учитывать системные настройки, а после переключения темы сохранять выбор пользователя в localStorage».
+- **Concepts explained:** Saving the initial system preference on mount would give it the same priority as an explicit user choice on later visits.
+- **Skills used:** /review
+- **TODO:** Persist explicit toggles in ThemeProvider. Verified getInitialTheme and its seven tests. All 86 tests, lint, formatting and build passed.
+
+## 2026-12-29 — Persisting manual theme changes
+
+- **Did:** Chose to save the next theme in the toggleTheme event handler.
+- **Options considered:** Save in the handler, guard an effect with a flag, or track system and user preferences separately. Compared state complexity, updater purity and StrictMode behavior.
+- **Decision & justification:** «Чтобы не создавать дополнительное состояние и сохранять тему в localStorage только при явном переключении пользователем».
+- **Concepts explained:** Storage writes belong outside the state updater, which React may call twice in development.
+- **Skills used:** /review
+- **TODO:** Apply the theme to the app. Verified lazy initialization, no writes on mount, one write per toggle in StrictMode and continued switching after failed writes. All 89 tests, lint, formatting and build passed.
+
+## 2026-12-29 — Document theme attribute
+
+- **Did:** Planned to synchronize data-theme on html from ThemeProvider.
+- **Options considered:** A document attribute, a wrapper attribute or a wrapper class. Compared scope, dialog styling and DOM access.
+- **Decision & justification:** «Чтобы тема применялась ко всему документу, включая body и модальную корзину, а синхронизацию с DOM будем выполнять через useEffect в ThemeProvider».
+- **Concepts explained:** The effect applies the initial theme and subsequent changes. Persistence remains in the explicit toggle handler.
+- **Skills used:** /review
+- **TODO:** Add the header switch. Verified initial and updated attributes, test isolation and provider placement. All 89 tests, lint, formatting and build passed.
+
+## 2026-12-29 — Theme effect lifetime
+
+- **Did:** Reviewed the effect without a cleanup function and the separate afterEach reset in tests.
+- **Options considered:** Leave the document theme in place or restore the previous attribute on unmount.
+- **Decision & justification:** «Думаю нет, клинап используется для отмены подписок и т.д.»
+- **Concepts explained:** Cleanup can also restore global DOM state. The root provider stays mounted across navigations and repeatedly setting the same attribute is idempotent.
+- **TODO:** Revisit cleanup if the provider becomes temporary.
+
+## 2026-12-29 — Theme switch in the header
+
+- **Did:** Planned a Light/Dark switch beside the cart control.
+- **Options considered:** Text button, icon button or switch. Compared visible state, keyboard access, screen reader semantics and role-based testing.
+- **Decision & justification:** «Вариант 3, чтобы пользователь сразу видел, какая тема сейчас активна, и мог переключать её с клавиатуры».
+- **Concepts explained:** A stable accessible name identifies the switch while its checked state communicates whether dark mode is active.
+- **TODO:** Implement ThemeToggle, wrap App tests in ThemeProvider and test keyboard interaction.
+
+## 2026-12-29 — Native checkbox with switch semantics
+
+- **Did:** Chose input type="checkbox" with role="switch" for ThemeToggle.
+- **Options considered:** Plain checkbox, button with switch semantics or checkbox with switch semantics. Compared native keyboard behavior, focus, accessible state and role-based testing using the W3C Switch Pattern.
+- **Decision & justification:** «Чтобы сохранить нативное управление с клавиатуры и при этом скринридер воспринимал элемент как переключатель».
+- **Concepts explained:** The native checked property conveys the switch state. Tab moves focus and Space toggles it.
+- **Skills used:** /review
+- **TODO:** Remove redundant aria-checked and recheck tests. Verified click, Tab and Space in RTL. All 91 tests, lint, formatting and build passed before the change.
+
+## 2026-12-29 — Semantic theme colors
+
+- **Did:** Identified theme-dependent colors in App.css for both palettes.
+- **Options considered:** Color names, semantic names or a palette plus semantic aliases. Compared readability, theme changes and variable count.
+- **Decision & justification:** «Чтобы по названию переменной было понятно её назначение и при переключении темы достаточно было менять только значения переменных».
+- **Concepts explained:** One light-theme color may serve different roles that need different values in dark mode.
+- **Skills used:** /review
+- **TODO:** Verify both palettes visually in a browser. Reviewed semantic colors and native switch state. All 91 tests, lint, formatting and build passed.
+
+## 2026-12-29 — Feature 8 coverage audit
+
+- **Did:** Ran pnpm coverage. All 91 tests passed. V8 reported 205/207 statements, 113/118 branches, 72/72 functions and 178/179 lines.
+- **Options considered:** Exercise observable behavior in Vitest and RTL, check native dialog behavior in Playwright or isolate defensive paths.
+- **Decision & justification:** Selected scenarios 1, 5 and 6. «Нет смысла стремиться к 100% покрытия любой ценой, важнее проверять реальное поведение приложения».
+- **Concepts explained:** Statement and branch coverage count different execution paths. A missing route parameter is distinct from an invalid ID.
+- **Skills used:** /test-ideas, /review
+- **TODO:** Plan Playwright journeys. Reviewed the three selected scenarios. All 94 tests passed with 206/207 statements, 115/118 branches, 72/72 functions and 179/179 lines covered. Lint, formatting and build passed.
+
+## 2026-12-29 — Playwright locator scope and isolation
+
+- **Did:** Checked ProductCard markup and the parallel Chromium configuration.
+- **Options considered:** Positional selection or scope by product title. Compared fixed delays and retrying assertions, manual storage resets and isolated contexts.
+- **Decision & justification:** «Найти карточку по названию товара и внутри неё кнопку через getByRole». No manual reset because «у каждого теста свой контекст».
+- **Concepts explained:** The title names the nested link. Its containing list item scopes the button lookup.
+- **TODO:** Choose E2E journey boundaries, locator organization and network handling.
+
+## 2026-12-29 — Independent Playwright journeys
+
+- **Did:** Planned six tests across cart.spec.ts (add, change, remove), persistence.spec.ts (navigation, reload) and theme.spec.ts (toggle and reload).
+- **Options considered:** Separate scenarios, grouped flows or one complete journey. Compared isolation, parallelism, failure diagnosis, repeated setup and CI time using Playwright Best Practices.
+- **Decision & justification:** «Вариант 1, чтобы каждый тест был независимым, их можно было запускать параллельно и было проще определить причину падения».
+- **Concepts explained:** With fullyParallel enabled, each test must establish its own starting state.
+- **TODO:** Decide where to keep shared locators and how to handle the catalog request.
+
+## 2026-12-29 — Shared Playwright helpers
+
+- **Did:** Planned catalog and cart helpers for repeated actions in the six independent tests.
+- **Options considered:** Inline locators, helper functions or page objects. Compared repetition, readability, maintenance and project size using the Playwright Page Object Models guide.
+- **Decision & justification:** «Вариант 2, чтобы вынести повторяющиеся действия в хелперы и не усложнять структуру тестов для такого небольшого приложения».
+- **Concepts explained:** Shared functions can reuse actions while each test supplies its own page.
+- **TODO:** Decide how Playwright should handle the local products.json request.
+
+## 2026-12-29 — Playwright network handling
+
+- **Did:** Planned real catalog requests for the six core journeys and targeted interception for exceptional cases.
+- **Options considered:** Real requests, stubbing all responses or selective interception. Compared CI reliability, fixture maintenance and integration coverage using Playwright Mock APIs.
+- **Decision & justification:** «Вариант 3, чтобы основные сценарии проверять с реальным products.json, а для тестирования ошибок загрузки и других нестандартных ситуаций использовать page.route()».
+- **Concepts explained:** Register a route before navigation to intercept the startup request.
+- **Skills used:** /e2e-review
+- **TODO:** Completed. Reviewed four specs and both helpers. All seven journeys passed three times on a fresh production build in headless Chromium with four workers and retries disabled (21/21). Only the HTTP 500 scenario intercepted the catalog request.
+
+## 2026-12-29 — Component structure review
+
+- **Did:** Checked TSX files for component boundaries and size. CartDrawer.tsx contains CartDrawer and CartContents. QuantityControl is the longest component at 49 lines.
+- **Options considered:** Reviewed file boundaries and whether components combine unrelated responsibilities.
+- **Decision & justification:** Requested one component per file and a check for oversized components.
+- **Concepts explained:** File length includes imports and types. Component length alone does not determine responsibility.
+- **Skills used:** /composition-review
+- **TODO:** Completed. CartContents now has its own file. All 14 application components are in separate files. The student left QuantityControl and the products subscription unchanged («остальное пойдет, не критично»). All 94 Vitest tests and 7 Playwright tests passed, along with lint, formatting and build.
