@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "title": "Moss Dot Journal",
+    "price": 14.5,
+    "description": "A5 journal with 160 dotted pages and a linen cover.",
+    "category": "Notebooks",
+    "image": "products/moss.svg"
+  },
+  {
+    "id": 2,
+    "title": "Clay Sketchbook",
+    "price": 18,
+    "description": "Heavyweight blank paper for pencil and ink sketches.",
+    "category": "Notebooks",
+    "image": "products/clay.svg"
+  },
+  {
+    "id": 3,
+    "title": "Indigo Weekly Planner",
+    "price": 21,
+    "description": "Undated weekly spreads with space for notes and priorities.",
+    "category": "Notebooks",
+    "image": "products/indigo.svg"
+  },
+  {
+    "id": 4,
+    "title": "Ochre Grid Pad",
+    "price": 8.5,
+    "description": "Tear-off sheets with a fine 5 mm grid for diagrams.",
+    "category": "Writing pads",
+    "image": "products/ochre.svg"
+  },
+  {
+    "id": 5,
+    "title": "Rose Letter Pad",
+    "price": 9,
+    "description": "Cream writing paper with matching envelopes.",
+    "category": "Writing pads",
+    "image": "products/rose.svg"
+  },
+  {
+    "id": 6,
+    "title": "Sky Study Pad",
+    "price": 11,
+    "description": "Lined pages with a wide margin for annotations.",
+    "category": "Writing pads",
+    "image": "products/sky.svg"
+  }
+]
