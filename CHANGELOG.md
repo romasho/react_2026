@@ -777,4 +777,14 @@
 - **Options considered:** Real requests, stubbing all responses or selective interception. Compared CI reliability, fixture maintenance and integration coverage using Playwright Mock APIs.
 - **Decision & justification:** «Вариант 3, чтобы основные сценарии проверять с реальным products.json, а для тестирования ошибок загрузки и других нестандартных ситуаций использовать page.route()».
 - **Concepts explained:** Register a route before navigation to intercept the startup request.
-- **TODO:** Write the first add-to-cart journey against the built app and later exercise a catalog loading error.
+- **Skills used:** /e2e-review
+- **TODO:** Completed. Reviewed four specs and both helpers. All seven journeys passed three times on a fresh production build in headless Chromium with four workers and retries disabled (21/21). Only the HTTP 500 scenario intercepted the catalog request.
+
+## 2026-12-29 — Component structure review
+
+- **Did:** Checked TSX files for component boundaries and size. CartDrawer.tsx contains CartDrawer and CartContents. QuantityControl is the longest component at 49 lines.
+- **Options considered:** Reviewed file boundaries and whether components combine unrelated responsibilities.
+- **Decision & justification:** Requested one component per file and a check for oversized components.
+- **Concepts explained:** File length includes imports and types. Component length alone does not determine responsibility.
+- **Skills used:** /composition-review
+- **TODO:** Completed. CartContents now has its own file. All 14 application components are in separate files. The student left QuantityControl and the products subscription unchanged («остальное пойдет, не критично»). All 94 Vitest tests and 7 Playwright tests passed, along with lint, formatting and build.
